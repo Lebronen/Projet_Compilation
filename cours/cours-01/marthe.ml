@@ -139,6 +139,8 @@ type token =
   | Lparen       (* "("                        *)
   | Rparen       (* ")"                        *)
   | Comma        (* ","                        *)
+  | Slash        (* "/"                        *)
+  | Minus        (* "-"                        *)
   | EOF          (* La fin de l'entrée.        *)
 
 let string_of_token = function
@@ -150,6 +152,8 @@ let string_of_token = function
   | Lparen  -> "Lparen"
   | Rparen  -> "Rparen"
   | Comma   -> "Comma"
+  | Minus   -> "Minus"
+  | Slash   -> "Slash"
   | EOF     -> "EOF"
 
 exception LexingError of string
@@ -201,17 +205,32 @@ let lexer : string -> token list =
         [EOF]
       else
         (* Sinon, on peut décider quel lexème essayer de reconnaître
-           à l'aide du premier caractère croisé. *)
+           en trouvant la première similitude entre un token et une suite de caractères *)
         match s.[i] with
         (* On saute les espaces. *)
         | ' ' -> continue ()
+        | '\t' -> continue ()        
 
         (* Les symboles. *)
         | '*' -> produce_and_continue Star
         | '+' -> produce_and_continue Plus
-        | '(' -> produce_and_continue Lparen
+        | '(' -> if s.[i + 1] = '*' then 
+
+          let rec skipComment i = 
+            if s.[i] = '*' && s.[i + 1] = ')' then i+2
+            else skipComment (i + 1)
+          in
+          try 
+            let ind = skipComment (i + 2) in
+            aux ind
+          with _ -> raise (LexingError "Invalid comment")
+          else 
+          produce_and_continue Lparen
+
         | ')' -> produce_and_continue Rparen
         | ',' -> produce_and_continue Comma
+        | '/' -> produce_and_continue Slash
+        | '-' -> produce_and_continue Minus
 
         (* Les nombres. *)
         | c when is_digit c ->
@@ -304,6 +323,7 @@ type e =
   | EPlus of e * e               (* Ex: "1 + 2", "2 * 3 + 4"    *)
   | EMult of e * e               (* Ex: "1 * 2", "(1 + 2) * 3"  *)
   | ESum  of string * e * e * e  (* Ex: "sum (x, 1, 10, x * x)" *)
+  | EMinus of e * e              (* Ex: "2 - 3", "2 - (3 - 4)"  *)
 
 exception ParseError of string * token
 
@@ -390,7 +410,8 @@ let parse : token list -> e = fun tokens ->
   and expression () =
     (* ... on commence par analyser un terme. *)
     let e = term () in
-    match current () with
+    expression' e 
+    (* match current () with
       (* Si ce terme est suivi par un "Plus", on
          est dans la seconde règle de la grammaire,
          on doit donc accepter ce "Plus" et passer à
@@ -398,13 +419,27 @@ let parse : token list -> e = fun tokens ->
       | Plus ->
         next ();
         EPlus (e, expression ())
+      | Minus ->
+        next ();
+        EMinus (e, expression ())
 
       (* Dans les autres cas, nous étions dans
          la première règle et nous avons reconnu
          une expression [e]. Le travail est terminé. *)
       | _ ->
-        e
-
+        e *)
+  and expression' term_left = 
+    match current () with
+      | Plus -> 
+        next ();
+        let t = term () in
+        expression' (EPlus (term_left, t))
+         
+      | Minus ->
+        next ();
+        let t = term () in
+        expression' (EMinus (term_left, t))
+      | _ ->  term_left
   (* Pour analyser un terme, on suit le même schéma que pour
      les expressions. *)
   and term () =
@@ -525,6 +560,12 @@ let interpret : e -> int =
        entiers. *)
     | EPlus (e1, e2) -> aux env e1 + aux env e2
 
+    (* Pour évaluer une expression de la forme "e1 - e2",
+       on évalue [e1] en un entier, on évalue [e2] en
+       un autre entier, puis on fait la difference des deux
+       entiers. *)
+    | EMinus (e1, e2) -> aux env e1 - aux env e2
+
     (* Même raisonnement pour la multiplication. *)
     | EMult (e1, e2) -> aux env e1 * aux env e2
 
@@ -623,6 +664,8 @@ and instruction =
   (* Dépile deux valeurs et empile leur somme. *)
   | Add
   (* Dépile deux valeurs et empile leur produit. *)
+  | Minus
+  (* Dépile deux valeurs et empile leur difference. *)
   | Mul
   (* Met l'accumulateur numéro x à zéro. *)
   | ResetAccu of int
@@ -677,6 +720,8 @@ let vm_interpret : machine -> int =
         (* Notez l'optimisation: on travaille en place sur la pile. *)
         vm.stack.(vm.sp - 1) <- vm.stack.(vm.sp - 1) + vm.stack.(vm.sp);
         vm.sp <- vm.sp - 1
+      | Minus ->
+        vm.stack.(vm.sp - 1) <- vm.stack.(vm.sp - 1) - vm.stack.(vm.sp);
       | Mul ->
         vm.stack.(vm.sp - 1) <- vm.stack.(vm.sp - 1) * vm.stack.(vm.sp);
         vm.sp <- vm.sp - 1
@@ -735,6 +780,11 @@ let compile : e -> instruction array =
         let (pos, instrs_e1) = aux nb_idx variable_idx pos e1 in
         let (pos, instrs_e2) = aux nb_idx variable_idx pos e2 in
         (pos + 1, instrs_e1 @ instrs_e2 @ [ Add ])
+
+      | EMinus (e1, e2) ->
+        let (pos, instrs_e1) = aux nb_idx variable_idx pos e1 in
+        let (pos, instrs_e2) = aux nb_idx variable_idx pos e2 in
+        (pos + 1, instrs_e1 @ instrs_e2 @ [ Minus ])
 
       | EMult (e1, e2) ->
         let (pos, instrs_e1) = aux nb_idx variable_idx pos e1 in
