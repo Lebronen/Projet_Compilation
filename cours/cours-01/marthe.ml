@@ -722,6 +722,7 @@ let vm_interpret : machine -> int =
         vm.sp <- vm.sp - 1
       | Minus ->
         vm.stack.(vm.sp - 1) <- vm.stack.(vm.sp - 1) - vm.stack.(vm.sp);
+        vm.sp <- vm.sp - 1;
       | Mul ->
         vm.stack.(vm.sp - 1) <- vm.stack.(vm.sp - 1) * vm.stack.(vm.sp);
         vm.sp <- vm.sp - 1
