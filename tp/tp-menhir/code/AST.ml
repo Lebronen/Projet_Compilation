@@ -1,3 +1,4 @@
+(* Definition de l'arbre de syntaxe abstrait *)
 type exp =
   | Id of identifier
   | LInt of int

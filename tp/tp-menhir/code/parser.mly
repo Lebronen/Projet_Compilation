@@ -1,14 +1,17 @@
 %{ (* Emacs, open this with -*- tuareg -*- *)
 open AST
 %}
+// Analyse Syntaxique
 
 %token<int> INT
 %token<string> ID
-%token PLUS EOF
+%token PLUS MULT SUM VIRGULE LPARENT RPARENT EOF
+
 
 %start<AST.exp> phrase
 
 %left PLUS
+%left MULT
 
 %%
 
@@ -18,14 +21,26 @@ phrase: e=exp EOF
 }
 
 exp: x=INT
-{
-  LInt x
-}
+  {
+    LInt x
+  }
 | x=ID
-{
-  Id x
-}
+  {
+    Id x
+  }
 | e1=exp PLUS e2=exp
-{
-  Add (e1, e2)
-}
+  {
+    Add (e1, e2)
+  }
+| e1=exp MULT e2=exp
+  {
+    Mul (e1, e2)
+  }
+| LPARENT e=exp RPARENT
+  {
+    e
+  }
+| SUM LPARENT x=ID VIRGULE e1=exp VIRGULE e2=exp VIRGULE e3=exp RPARENT
+  {
+    Sum(x,e1,e2,e3)
+  }
