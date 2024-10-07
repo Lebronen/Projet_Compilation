@@ -2,8 +2,8 @@
 
 all:
 	dune build marthe.exe
-	ln -sf _build/default/marthe.exe marthe
+	ln -sf _build/default/marthe.exe marthe.exe
 
 clean:
 	dune clean
-	rm -fr *~ marthe
+	rm -fr *~ marthe.exe
