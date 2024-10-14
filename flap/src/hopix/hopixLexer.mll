@@ -20,12 +20,16 @@ let blank   = [' ' '\009' '\012']
 
 let digit = ['0'-'9']
 
+let var_id = [a-z] [A-Z a-z 0-9 _]*
+
+
 
 rule token = parse
   (** Layout *)
   | newline         { next_line_and token lexbuf }
   | blank+          { token lexbuf               }
   | eof             { EOF       }
+  "\""
 
   (** Lexing error. *)
   | _               { error lexbuf "unexpected character." }
