@@ -7,7 +7,7 @@
 %}
 
 %token EOF PLUS MOINS MUL DIV VIRGULE PARG PARD WHILE DO UNTIL FOR FROM IF THEN ELSE MATCH REF NL PV FLECHE BS INF SUP EGAL  DP EXCL
-        TC TV INT TYPE EXTERN TUBE CHAINE VARID LABID CID LET FUN AND CRG CRD
+        TC TV INT TYPE EXTERN TUBE CHAINE VARID LABID CID LET FUN AND CRG CRD US CHAR BINOP ACCD ACCG
 
 
 %start<HopixAST.t> program
@@ -16,75 +16,86 @@
 
 program:
 
-p = list(definition) EOF {p}
+  p = list(definition) EOF {p}
+
+tv_list:
+
+INF tv=TV tl=separated_list(VIRGULE, TV) SUP {[tv]@tl}
 
 typedef:
 
-INF tv=TV tlist=separated_list(VIRGULE, TV) SUP {(tv, tlist)}
 
-type_declaration:
-
-EGAL tdef=tdefinition {tdef}
+  tc=located(TC) {DefineType (tc, [], Abstract)}
+  |tc=located(TC) EGAL td=tdefinition {DefineType (tc, [], td)}
+  |tc=located(TC) tl=located(tv_list) {DefineType (tc, tl, Abstract)}
+  |tc=located(TC) tl=located(tv_list) EGAL td=tdefinition {DefineType (tc, tl, td)}
 
 definition:
 
-v=vdefinition {VDEF v}
-|EXTERN var=VARID DP t=type_scheme {EXTERN (var, t)}
-|TYPE tc=TC tvar_list=option(typedef) def=option(type_declaration) {TYPEDEF (tc, tvar_list, def)}
+  t=typedef {t}
+  |EXTERN v=located(VARID) DP ts=located(type_scheme) {DeclareExtern (v, ts)}
+  |v=vdefinition {DefineValue v}
 
-op_list:
+type_list:
 
-PARG t=TYPE sl=separated_list(VIRGULE, TYPE) PARD {(t, sl)}
+  PARG t=located(type) tl=separated_list(VIRGULE, located(type)) PARD {[t]@tl}
 
 constr_list:
 
-c=CID ol=option(op_list) {(c, ol)}
+  c=located(CID) {(c, [])}
+  |c=located(CID) tl=type_list {c, tl}
+
+sum_type:
+
+  option(PIPE) cl=constr_list {DefineSumType [cl]}
+  |option(PIPE) cl=constr_list l=separated_list(PIPE, constr_list) {DefineSumType [cl]@l}
 
 label_type:
 
-l=LABID DP t=TYPE {(l, t)}
+  lid=located(LABID) DP t=located(hopix_type) {(lid, t)}
 
 label_list:
 
-lt=label_type ls=separated_list(VIRGULE, label_type) {(lt, ls)}
+  ACCD lt=label_type l=separated_list(VIRGULE, label_type) {DefineRecordType [lt]@l}
 
 tdefinition:
 
-option(TUBE) l1=constr_list l2=separated_list(TUBE, constr_list) {SUM_TYPE (l1, l2)}
-|l=list(label_list) {LABEL l}
+  st=sum_type {st}
+  |l=label_list {l}
 
-var_type:
+is_ts:
 
-DP ts=type_scheme {ts}
+  DP ts=located(type_scheme) {ts}
 
 vdefinition:
 
-LET v=VARID vt=option(var_type) EGAL e=expression {LET (v, vt, e)}
-|FUN f=fundef fl=separated_list(AND, fundef) {FUN (f, fl)}
+  FUN fd=fundef fl=separated_list(AND, fundef) {RecFunctions [fd]@fl}
+  |LET v=located(VARID) ts=option(is_ts) EGAL e=located(expression) {SimpleValue (v, ts, e)}
+
 
 fundef:
 
-vt=option(var_type) v=VARID p=pattern EGAL e=expression {FUNDEF (vt, v, p, e)}
+  ts=option(is_ts) v=located(VARID) p=located(pattern) EGAL e=(expression) {(v, ts, FunctionDefinition(p, e))}
 
 type_constr:
 
-INF t=type tl=separated_list(VIRGULE, type) SUP {(t, tl)}
+  tc=TC {TyCon (tc, [])}
+  |tc=TC INF t=located(type) ltseparated_list(VIRGULE, located(type) SUP) {TyCon (tc, [t]@lt)}
 
 type:
 
-tv=TV {TYPEVAR tv}
-|PARG t=type PARD {PAR_TYPE t}
-|t1=type FLECHE t2=type {FUN_TYPE (t1, t2)}
-|t1=type MUL t2=type tl=separated_list(MUL, type) {UPLETS_TYPE (t1, t2, tl)}
-|tc=TC app_constr=option(type_constr) {APP_CONSTR (tc, app_constr)}
+  PARG t=type PARD {t}
+  |tv=TV {TyVar tv}
+  |t1=located(type) FLECHE t2=located(type) {TyArrow (t1, t2)}
+  |t1=located(type) MUL t2=located(type) lt=separated_list(MUL, located(type)) {TyTuple [t1]@[t2]@lt}
+  |tc=type_constr {tc}
 
-scheme_var:
-
-CRG tv=TV tl=separated_list(VIRGULE, TV) CRD {(tv, tl)}
 
 type_scheme:
 
-sv=option(scheme_var) t=type {TYPE_SCHEME (sv, t)}
+  t=located(type) {ForallTy ([], t)}
+  | CRG tv=located(TV) lt=separated_list(VIRGULE, (TV)) CRD t=located(type) {ForallTy ([tv]@lt, t)}
+
 
 %inline located(X): x=X {
   Position.with_poss $startpos $endpos x
