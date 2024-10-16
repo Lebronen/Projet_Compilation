@@ -7,7 +7,7 @@
 %}
 
 %token EOF PLUS MOINS MUL DIV VIRGULE PARG PARD WHILE DO UNTIL FOR FROM IF THEN ELSE MATCH REF NL PV FLECHE BS INF SUP EGAL  DP EXCL
-        TC TV INT TYPE EXTERN TUBE CHAINE VARID LABID CID LET FUN AND CRG CRD US CHAR BINOP ACCD ACCG
+        TC TV INT TYPE EXTERN TUBE CHAINE VARID LABID CID LET FUN AND CRG CRD US CHAR BINOP ACCD ACCG ESP
 
 
 %start<HopixAST.t> program
@@ -96,6 +96,59 @@ type_scheme:
   t=located(type) {ForallTy ([], t)}
   | CRG tv=located(TV) lt=separated_list(VIRGULE, (TV)) CRD t=located(type) {ForallTy ([tv]@lt, t)}
 
+p_uplets:
+
+  PARG PARD {PTuple []}
+  |PARG p=located(pattern) lp=separated_list(VIRGULE, located(pattern)) {PTuple [p]@lp}
+
+ty_list:
+
+  INF SUP {[]}
+  INF t=located(type) lt=separated_list(VIRGULE, located(type)) SUP {[t]@lt}
+
+et_val:
+
+  cid=located(CID) lt=option(ty_list) {PTaggedValue (cid, lt, [])}
+  |cid=located(CID) lt=option(ty_list) PARG p=located(pattern) lp=separated_list(VIRGULE located(pattern)) PARD {PTaggedValue (cid, lt, [p]@lp)}
+
+
+p_label_list:
+
+l=located(LABID) EGAL p=located(pattern) {(l, p)}
+
+rec:
+
+  ACCG first=p_label_list ll=separated_list(VIRGULE p_label_list) ACCD {[first]@ll}
+
+
+record_type:
+
+  r=rec lt=option(ty_list) {PRecord (r, lt)}  
+
+
+pattern:
+
+  v=located(VARID) {PVariable v}
+  |US {PWildcard}
+  |p=located(pattern) DP t=located(type) {PTypeAnnotation (p, t)}
+  |i=located(INT) {PLiteral i}
+  |c=located(CHAR) {PLiteral c}
+  |s=located(CHAINE) {PLiteral s}
+  |pu=p_uplets {p_uplets}
+  |et=et_val {et}
+  |rt=record_type {rt}
+  |p1=located(pattern) TUBE p2=located(pattern) lor=separated_list(TUBE, located(pattern)) {POr ([p1]@[p2]@lor)}
+  |p1=located(pattern) ESP p2=located(pattern) land=separated_list(ESP, located(pattern)) {PAnd ([p1]@[p2]@lor)}
+
+
+branch:
+
+  p=located(pattern) FLECHE e=located(expression) {Branch (p, e)}
+
+
+branches:
+
+option(TUBE) b=located(branch) lb=separated_list(TUBE, located(branch)) {[b]@lb}
 
 %inline located(X): x=X {
   Position.with_poss $startpos $endpos x
