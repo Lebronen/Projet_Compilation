@@ -55,7 +55,6 @@ rule token = parse
   | "->"            { FLECHE }
 
   | ";"             { SEMICOLON }
-  | "|"             { PIPE }
   | "="             { EQUAL }
   | ":"             { COLON }
   | "=>"            { DRARROW }

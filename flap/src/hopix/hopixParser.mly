@@ -38,7 +38,7 @@ definition:
 
 type_list:
 
-  PARG t=located(type) tl=separated_list(VIRGULE, located(type)) PARD {[t]@tl}
+  PARG t=located(hopix_type) tl=separated_list(VIRGULE, located(hopix_type)) PARD {[t]@tl}
 
 constr_list:
 
@@ -75,26 +75,26 @@ vdefinition:
 
 fundef:
 
-  ts=option(is_ts) v=located(VARID) p=located(pattern) EGAL e=(expression) {(v, ts, FunctionDefinition(p, e))}
+  ts=option(is_ts) v=located(VARID) p=located(pattern) EGAL e=expression {(v, ts, FunctionDefinition(p, e))}
 
 type_constr:
 
   tc=TC {TyCon (tc, [])}
-  |tc=TC INF t=located(type) ltseparated_list(VIRGULE, located(type) SUP) {TyCon (tc, [t]@lt)}
+  |tc=TC INF t=located(hopix_type) ltseparated_list(VIRGULE, located(hopix_type) SUP) {TyCon (tc, [t]@lt)}
 
-type:
+hopix_type:
 
-  PARG t=type PARD {t}
+  PARG t=hopix_type PARD {t}
   |tv=TV {TyVar tv}
-  |t1=located(type) FLECHE t2=located(type) {TyArrow (t1, t2)}
-  |t1=located(type) MUL t2=located(type) lt=separated_list(MUL, located(type)) {TyTuple [t1]@[t2]@lt}
+  |t1=located(hopix_type) FLECHE t2=located(hopix_type) {TyArrow (t1, t2)}
+  |t1=located(hopix_type) MUL t2=located(hopix_type) lt=separated_list(MUL, located(hopix_type)) {TyTuple [t1]@[t2]@lt}
   |tc=type_constr {tc}
 
 
 type_scheme:
 
-  t=located(type) {ForallTy ([], t)}
-  | CRG tv=located(TV) lt=separated_list(VIRGULE, (TV)) CRD t=located(type) {ForallTy ([tv]@lt, t)}
+  t=located(hopix_type) {ForallTy ([], t)}
+  | CRG tv=located(TV) lt=separated_list(VIRGULE, (TV)) CRD t=located(hopix_type) {ForallTy ([tv]@lt, t)}
 
 p_uplets:
 
@@ -104,7 +104,7 @@ p_uplets:
 ty_list:
 
   INF SUP {[]}
-  INF t=located(type) lt=separated_list(VIRGULE, located(type)) SUP {[t]@lt}
+  INF t=located(hopix_type) lt=separated_list(VIRGULE, located(hopix_type)) SUP {[t]@lt}
 
 et_val:
 
@@ -130,7 +130,7 @@ pattern:
 
   v=located(VARID) {PVariable v}
   |US {PWildcard}
-  |p=located(pattern) DP t=located(type) {PTypeAnnotation (p, t)}
+  |p=located(pattern) DP t=located(hopix_type) {PTypeAnnotation (p, t)}
   |i=located(INT) {PLiteral i}
   |c=located(CHAR) {PLiteral c}
   |s=located(CHAINE) {PLiteral s}
@@ -148,7 +148,33 @@ branch:
 
 branches:
 
-option(TUBE) b=located(branch) lb=separated_list(TUBE, located(branch)) {[b]@lb}
+  option(TUBE) b=located(branch) lb=separated_list(TUBE, located(branch)) {[b]@lb}
+
+expression:
+  | i=located(INT) { Literal i } (*Entier*)
+  | s=located(CHAINE) { Literal s } (*String*)
+  | c=located(CHAR) { Literal c } (*Caractère*)
+  | v=located(VARID) tl=option(ty_list) { Variable (v, tl) } (*Variable*)
+  | cid=located(CID) lt=option(ty_list) PARG el=separated_list(VIRGULE, located(expression)) PARD { Tagged (cid, lt, el) } (*Construction donnée*)
+  | ACCG rl=separated_list(VIRGULE, located(label_expression)) ACCD lt=option(ty_list) { Record (rl, lt) } (*Enregistrement*)
+  | e=located(expression) PT=l=located(LABID) lt=option(ty_list) { Field (e, l, lt) } (*Label*)
+  | PARG el=separated_list(VIRGULE, located(expression)) PARD { Tuple el } (*Tupple*)
+  | e1=located(expression) PV e2=located(expression) { Sequence [e1; e2] } (*Sequencement*)
+  | LET v=located(VARID) ts=option(is_ts) EGAL e1=located(expression) PV e2=located(expression) { Define (SimpleValue (v, ts, e1), e2) } (*Def Locale*)
+  | FUN fd=fundef { Fun fd } (*Fonction Anonyme*)
+  | e1=located(expression) PARG e2=located(expression) PARD { Apply (e1, e2) } (*Application de fonction*)
+  | REF e=located(expression) { Ref e } (*Allocation*)
+  | e1=located(expression) EGAL e2=located(expression) { Assign (e1, e2) } (*Affectation*)
+  | ASTERIX e=located(expression) { Read e } (*DeAllocation*)
+  | MATCH e=located(expression) WITH branches=branches { Case (e, branches) } (*Pattern matching*)
+  | IF e1=located(expression) THEN e2=located(expression) ELSE e3=located(expression) { IfThenElse (e1, e2, e3) } (*IfThenElse*)
+  | WHILE e1=located(expression) DO e2=located(expression) { While (e1, e2) } (*While*)
+  | FOR v=located(VARID) FROM e1=located(expression) TO e2=located(expression) DO e3=located(expression) { For (v, e1, e2, e3) }(*For*)
+  | e=located(expression) DP t=located(hopix_type) { TypeAnnotation (e, t) } (*Annotation Type*)
+
+label_expression:
+  | l=located(LABID) EGAL e=located(expression) { (l, e) }
+ 
 
 %inline located(X): x=X {
   Position.with_poss $startpos $endpos x
