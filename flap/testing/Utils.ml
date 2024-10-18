@@ -69,7 +69,7 @@ module Diff = struct
       ~context:Patdiff_core.default_context
       ~line_big_enough:Patdiff_core.default_line_big_enough
       ~keep_ws:false
-      ~find_moves:true
+      (*~find_moves:true*)
       ~prev:[| contents |]
       ~next:[| expected |]
 
