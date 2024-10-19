@@ -7,9 +7,9 @@
 %}
 
 %token EOF MUL VIRGULE PARG PARD WHILE DO FOR FROM IF THEN ELSE MATCH REF PV FLECHE INF SUP EGAL  DP EXCL
-      MOINS EXTERN TUBE CID LET FUN AND CRG CRD US ACCD ACCG ESP TO WITH PT
+      MOINS EXTERN TUBE LET FUN AND CRG CRD US ACCD ACCG ESP TO WITH PT BS
 
-%token<string> TC TV LABID VARID CHAINE
+%token<string> TC TV LABID VARID CHAINE CID
 %token<char> CHAR
 %token<Int64.t> INT
 
@@ -19,7 +19,7 @@
 
 program:
 
-  p = list(definition) EOF {p}
+  p = list(located(definition)) EOF {p}
 
 tv_list:
 
@@ -49,8 +49,8 @@ type_list:
 
 constr_list:
 
-  c=located(CID) {(c, [])}
-  |c=located(CID) tl=type_list {c, tl}
+  c=located(constructor) {(c, [])}
+  |c=located(constructor) tl=type_list {c, tl}
 
 sum_type:
 
@@ -82,6 +82,10 @@ vdefinition:
 
   FUN fd=fundef fl=separated_list(AND, fundef) {RecFunctions ([fd]@fl)}
   |LET v=located(vid) ts=option(is_ts) EGAL e=located(expression) {SimpleValue (v, ts, e)}
+
+anonymous_fundef:
+
+p=located(pattern) FLECHE e=located(expression) {FunctionDefinition (p, e)}
 
 
 fundef:
@@ -126,8 +130,8 @@ ty_list:
 
 et_val:
 
-  cid=located(CID) lt=option(ty_list) {PTaggedValue (cid, lt, [])}
-  |cid=located(CID) lt=option(ty_list) PARG p=located(pattern) lp=separated_list(VIRGULE, located(pattern)) PARD {PTaggedValue (cid, lt, [p]@lp)}
+  cid=located(constructor) lt=option(ty_list) {PTaggedValue (cid, lt, [])}
+  |cid=located(constructor) lt=option(ty_list) PARG p=located(pattern) lp=separated_list(VIRGULE, located(pattern)) PARD {PTaggedValue (cid, lt, [p]@lp)}
 
 
 p_label_list:
@@ -168,18 +172,22 @@ branches:
 
   option(TUBE) b=located(branch) lb=separated_list(TUBE, located(branch)) {[b]@lb}
 
+constructor:
+
+  c=CID {KId c}
+
 expression:
   | i=located(literal) { Literal i } (*Entier*)
   | s=located(literal) { Literal s } (*String*)
   | c=located(literal) { Literal c } (*Caractère*)
   | v=located(vid) tl=option(ty_list) { Variable (v, tl) } (*Variable*)
-  | cid=located(CID) lt=option(ty_list) PARG el=separated_list(VIRGULE, located(expression)) PARD { Tagged (cid, lt, el) } (*Construction donnée*)
-  | ACCG rl=separated_list(VIRGULE, located(label_expression)) ACCD lt=option(ty_list) { Record (rl, lt) } (*Enregistrement*)
+  | cid=located(constructor) lt=option(ty_list) PARG el=separated_list(VIRGULE, located(expression)) PARD { Tagged (cid, lt, el) } (*Construction donnée*)
+  | ACCG rl=separated_list(VIRGULE, label_expression) ACCD lt=option(ty_list) { Record (rl, lt) } (*Enregistrement*)
   | e=located(expression) PT l=located(lid) lt=option(ty_list) { Field (e, l, lt) } (*Label*)
   | PARG el=separated_list(VIRGULE, located(expression)) PARD { Tuple el } (*Tupple*)
   | e1=located(expression) PV e2=located(expression) { Sequence [e1; e2] } (*Sequencement*)
   | LET v=located(vid) ts=option(is_ts) EGAL e1=located(expression) PV e2=located(expression) { Define (SimpleValue (v, ts, e1), e2) } (*Def Locale*)
-  | FUN fd=fundef { Fun fd } (*Fonction Anonyme*)
+  | BS fd=anonymous_fundef { Fun fd } (*Fonction Anonyme*)
   | e1=located(expression) PARG e2=located(expression) PARD { Apply (e1, e2) } (*Application de fonction*)
   | REF e=located(expression) { Ref e } (*Allocation*)
   | e1=located(expression) EGAL e2=located(expression) { Assign (e1, e2) } (*Affectation*)
