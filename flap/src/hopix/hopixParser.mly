@@ -6,8 +6,10 @@
 
 %}
 
-%token EOF MUL VIRGULE PARG PARD WHILE DO FOR FROM IF THEN ELSE MATCH REF PV FLECHE INF SUP EGAL  DP EXCL
-      MOINS EXTERN TUBE LET FUN AND CRG CRD US ACCD ACCG ESP TO WITH PT BS
+%token EOF MUL VIRGULE PARG PARD WHILE DO FOR FROM IF 
+       THEN ELSE MATCH REF PV FLECHE INF SUP EGAL DP 
+       EXCL MOINS EXTERN TUBE LET FUN AND CRG CRD US 
+       ACCD ACCG ESP TO WITH PT BS
 
 %token<string> TC TV LABID VARID CHAINE CID
 %token<char> CHAR
@@ -23,14 +25,13 @@ program:
 
 tv_list:
 
-INF tv=located(tvar) tl=separated_list(VIRGULE, located(tvar)) SUP {[tv]@tl}
+  INF tv=located(tvar) tl=separated_list(VIRGULE, located(tvar)) SUP {[tv]@tl}
 
 vid:
 
-v=VARID {Id v}
+  v=VARID {Id v}
 
 typedef:
-
 
   tc=located(tcon) {DefineType (tc, [], Abstract)}
   |tc=located(tcon) EGAL td=tdefinition {DefineType (tc, [], td)}
@@ -85,7 +86,7 @@ vdefinition:
 
 anonymous_fundef:
 
-p=located(pattern) FLECHE e=located(expression) {FunctionDefinition (p, e)}
+  p=located(pattern) FLECHE e=located(expression) {FunctionDefinition (p, e)}
 
 
 fundef:
@@ -136,7 +137,7 @@ et_val:
 
 p_label_list:
 
-l=located(lid) EGAL p=located(pattern) {(l, p)}
+  l=located(lid) EGAL p=located(pattern) {(l, p)}
 
 rect:
 

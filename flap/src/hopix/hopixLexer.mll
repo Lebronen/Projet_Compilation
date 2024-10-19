@@ -26,9 +26,9 @@ let id_maj = ['A'-'Z']['A'-'Z' 'a'-'z' '0'-'9']*
 
 let int = '-'?['0'-'9'] | "0x"['0'-'9' 'a'-'f' 'A'-'F']+| "0b"['0'-'1']+| "0o"['0'-'7']+
 
-let atom = ('0'['0'-'9']['0'-'9']|'1'['0'-'9']['0'-'9']|'2'['0'-'4']['0'-'9']|"25"['0'-'5']) | "0x"['0'-'9' 'a'-'f' 'A'-'F']['0'-'9' 'a'-'f' 'A'-'F']| ['!''-''~'] | '\\'| '\'' | '\n' | '\t' | '\b' | '\r'
+let atom = (['\000'-'\255' '\\' '\"' '\n' '\t' '\b' '\r']) | ([' ' - '~'])
 
-let char = atom 
+let char = "'" atom "'"
 
 let string = '"' ((atom | '\'' | "\\\"") [^'\"'])*'\"' 
 
@@ -47,18 +47,24 @@ rule token = parse
   | "else"          { ELSE }
   | "do"            { DO }
   | "until"         { UNTIL }
+  | "with"          { WITH }
   | "ref"           { REF }
   | "for"           { FOR }
   | "from"          { FROM }
   | "to"            { TO }
+  | "match"         { MATCH }
   | "fun"           { FUN }
   | "type"          { TYPE }
   | "let"           { LET }
+  | "extern"        { EXTERN}
   | "->"            { FLECHE }
 
-  | ";"             { SEMICOLON }
-  | "="             { EQUAL }
-  | ":"             { COLON }
+  | ";"             { PV }
+  | "="             { EGAL }
+  | "<"             { INF }
+  | ">"             { SUP }
+  | ":"             { DP }
+  | "."             { PT }
   | "=>"            { DRARROW }
   | "=?"            { EQ }
   | ">?"            { GT }
@@ -66,22 +72,26 @@ rule token = parse
   | "<?"            { LT }
   | "<=?"           { LTE }
   | "=>?"           { DRARROW }
-  | "&&"            { LAND }
-  | "||"            { LOR }
-  | "!"             { DIFF}
-  | "-"             { MINUS }
+  | "&&"            { AND }
+  | "||"            { OR }
+  | "&"             { ESP }
+  | "!"             { EXCL }
+  | "-"             { MOINS }
   | "+"             { PLUS }
-  | "*"             { STAR }
+  | "*"             { MUL }
   | "/"             { SLASH }
-  | "|"             { PIPE }
-  | "("             { LPAREN }
-  | ")"             { RPAREN }
-  | "["             { LBRACKET }
-  | "]"             { RBRACKET }
-  | "{"             { LBRACE }
-  | "}"             { RBRACE }
-  | ","             { COMMA }
+  | "\\"            { BS }
+  | "|"             { TUBE }
+  | "("             { PARG }
+  | ")"             { PARD }
+  | "["             { CRG }
+  | "]"             { CRD }
+  | "{"             { ACCG }
+  | "}"             { ACCD }
+  | ","             { VIRGULE }
+  | "_"             { US }
 
+  | char { CHAR }
   | string          { CHAINE }
   | eof             { EOF }
 
