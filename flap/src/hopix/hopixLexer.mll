@@ -66,11 +66,11 @@ rule token = parse
   | ":"             { DP }
   | "."             { PT }
   | "=>"            { DRARROW }
-  | "=?"            { EQ }
-  | ">?"            { GT }
-  | ">=?"           { GTE }
-  | "<?"            { LT }
-  | "<=?"           { LTE }
+  | "=?"            { EGAL }
+  | ">?"            { SUP }
+  | ">=?"           { SUPEG }
+  | "<?"            { INF }
+  | "<=?"           { INFEG }
   | "=>?"           { DRARROW }
   | "&&"            { AND }
   | "||"            { OR }
@@ -91,7 +91,7 @@ rule token = parse
   | ","             { VIRGULE }
   | "_"             { US }
 
-  | char { CHAR }
+  | char            { CHAR }
   | string          { CHAINE }
   | eof             { EOF }
 
