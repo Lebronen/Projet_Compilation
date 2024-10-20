@@ -165,7 +165,7 @@ expression:
   | e1=located(expression) e2=located(expression) { Apply (e1, e2) }
   | MATCH e=located(expression) WITH branches=branches { Case (e, branches) }
   | IF e1=located(expression) THEN e2=located(expression) ELSE e3=located(expression) { IfThenElse (e1, e2, e3) }
-  | WHILE e1=located(expression) DO e2=located(expression) { While (e1, e2) }
+  | WHILE e1=located(expression) e2=located(expression) { While (e1, e2) }
   | FOR v=located(vid) FROM e1=located(expression) TO e2=located(expression) DO e3=located(expression) { For (v, e1, e2, e3) }
   | e=located(expression) DP t=located(hopix_type) { TypeAnnotation (e, t) }
 

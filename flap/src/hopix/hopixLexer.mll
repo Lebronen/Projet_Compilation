@@ -40,13 +40,13 @@ rule token = parse
 
   | int+ as d       { INT (Int64.of_string d) }
   | id_maj  as id   { CID id }
-  | id_min as id    { IDMIN id }
+  (* | id_min as id    { IDMIN id } *)
   | "if"            { IF }
   | "while"         { WHILE }
   | "then"          { THEN }
   | "else"          { ELSE }
   | "do"            { DO }
-  | "until"         { UNTIL }
+  (* | "until"         { UNTIL } *)
   | "with"          { WITH }
   | "ref"           { REF }
   | "for"           { FOR }
@@ -54,7 +54,7 @@ rule token = parse
   | "to"            { TO }
   | "match"         { MATCH }
   | "fun"           { FUN }
-  | "type"          { TYPE }
+  (* | "type"          { TYPE } *)
   | "let"           { LET }
   | "extern"        { EXTERN}
   | "->"            { FLECHE }
@@ -65,13 +65,13 @@ rule token = parse
   | ">"             { SUP }
   | ":"             { DP }
   | "."             { PT }
-  | "=>"            { DRARROW }
+  (* | "=>"            { DRARROW } *)
   | "=?"            { EGAL }
   | ">?"            { SUP }
   | ">=?"           { SUPEG }
   | "<?"            { INF }
   | "<=?"           { INFEG }
-  | "=>?"           { DRARROW }
+  (* | "=>?"           { DRARROW } *)
   | "&&"            { AND }
   | "||"            { OR }
   | "&"             { ESP }
@@ -91,8 +91,8 @@ rule token = parse
   | ","             { VIRGULE }
   | "_"             { US }
 
-  | char            { CHAR }
-  | string          { CHAINE }
+  (* | char as c       { CHAR c} *)
+  | string as s       { CHAINE s}
   | eof             { EOF }
 
   (** Lexing error. *)
