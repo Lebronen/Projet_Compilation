@@ -13,6 +13,8 @@
 %token<char> CHAR
 %token<Int64.t> INT
 
+%nonassoc FUN AND ELSE
+
 %start<HopixAST.t> program
 
 %%
