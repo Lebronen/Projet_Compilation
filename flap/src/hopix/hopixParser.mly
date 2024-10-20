@@ -19,7 +19,7 @@
 %token<char> CHAR
 %token<Int64.t> INT
 
-%nonassoc FUN AND ELSE
+%nonassoc AND ELSE
 
 %start<HopixAST.t> program
 
@@ -61,8 +61,10 @@ constr_list:
 
 sum_type:
 
-  option(TUBE) cl=constr_list {DefineSumType [cl]}
-  |option(TUBE) cl=constr_list l=separated_list(TUBE, constr_list) {DefineSumType ([cl]@l)}
+  TUBE cl=constr_list {DefineSumType [cl]}
+  |cl=constr_list {DefineSumType [cl]}
+  |cl=constr_list l=separated_nonempty_list(TUBE, constr_list) {DefineSumType ([cl]@l)}
+  |TUBE cl=constr_list l=separated_nonempty_list(TUBE, constr_list) {DefineSumType ([cl]@l)}
 
 lid:
 
