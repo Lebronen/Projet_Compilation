@@ -6,8 +6,14 @@
 
 %}
 
-%token EOF MUL VIRGULE PARG PARD WHILE DO FOR FROM IF THEN ELSE MATCH REF PV FLECHE INF SUP EGAL  DP EXCL
-      MOINS EXTERN TUBE LET FUN AND CRG CRD US ACCD ACCG ESP TO WITH PT BS
+%token EOF MUL VIRGULE PARG PARD WHILE DO FOR FROM IF 
+       THEN ELSE MATCH REF PV FLECHE INF SUP EGAL DP 
+       EXCL MOINS EXTERN TUBE LET FUN AND CRG CRD US 
+       ACCD ACCG ESP TO WITH PT BS INFEG SUPEG OR PLUS
+       SLASH
+
+%left PLUS MOINS
+%left MUL SLASH
 
 %token<string> TC TV LABID VARID CHAINE CID
 %token<char> CHAR
@@ -25,14 +31,13 @@ program:
 
 tv_list:
 
-INF tv=located(tvar) tl=separated_list(VIRGULE, located(tvar)) SUP {[tv]@tl}
+  INF tv=located(tvar) tl=separated_list(VIRGULE, located(tvar)) SUP {[tv]@tl}
 
 vid:
 
-v=VARID {Id v}
+  v=VARID {Id v}
 
 typedef:
-
 
   tc=located(tcon) {DefineType (tc, [], Abstract)}
   |tc=located(tcon) EGAL td=tdefinition {DefineType (tc, [], td)}
@@ -87,7 +92,7 @@ vdefinition:
 
 anonymous_fundef:
 
-p=located(pattern) FLECHE e=located(expression) {FunctionDefinition (p, e)}
+  p=located(pattern) FLECHE e=located(expression) {FunctionDefinition (p, e)}
 
 
 fundef:
@@ -138,7 +143,7 @@ et_val:
 
 p_label_list:
 
-l=located(lid) EGAL p=located(pattern) {(l, p)}
+  l=located(lid) EGAL p=located(pattern) {(l, p)}
 
 rect:
 
@@ -194,6 +199,7 @@ expression:
   | REF e=located(expression) { Ref e } (*Allocation*)
   | e1=located(expression) EGAL e2=located(expression) { Assign (e1, e2) } (*Affectation*)
   | EXCL e=located(expression) { Read e } (*DeAllocation*)
+  | e1=located(expression) binop e2=located(expression) { Apply(e1,e2) } (* Binop apply *)
   | MATCH e=located(expression) WITH branches=branches { Case (e, branches) } (*Pattern matching*)
   | IF e1=located(expression) THEN e2=located(expression) ELSE e3=located(expression) { IfThenElse (e1, e2, e3) } (*IfThenElse*)
   | WHILE e1=located(expression) DO e2=located(expression) { While (e1, e2) } (*While*)
@@ -203,6 +209,19 @@ expression:
 label_expression:
   | l=located(lid) EGAL e=located(expression) { (l, e) }
  
+%inline binop:
+  |PLUS { "+" }
+  |MOINS { "-" }
+  |MUL { "*" }
+  |SLASH { "/" }
+  |AND { "&&" }
+  |OR { "||" }
+  |INF { "<?" }
+  |INFEG { "<=?" }
+  |SUP { ">?" }
+  |SUPEG { ">=?" }
+  |EGAL { "=?" }
+  
 
 %inline literal:
 
