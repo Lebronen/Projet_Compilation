@@ -183,6 +183,18 @@ constructor:
 
   c=CID {KId c}
 
+binid:
+
+b=binop {LString b}
+
+binliteral:
+
+l=located(binid) {Literal l}
+
+binexpr:
+
+e=located(expression) b=located(binliteral) {Apply (e, b)}
+
 expression:
   | i=located(literal) { Literal i } (*Entier*)
   | s=located(literal) { Literal s } (*String*)
@@ -195,11 +207,11 @@ expression:
   | e1=located(expression) PV e2=located(expression) { Sequence [e1; e2] } (*Sequencement*)
   | LET v=located(vid) ts=option(is_ts) EGAL e1=located(expression) PV e2=located(expression) { Define (SimpleValue (v, ts, e1), e2) } (*Def Locale*)
   | BS fd=anonymous_fundef { Fun fd } (*Fonction Anonyme*)
-  | e1=located(expression) e2=located(expression) { Apply (e1, e2) } (*Application de fonction*)
   | REF e=located(expression) { Ref e } (*Allocation*)
   | e1=located(expression) EGAL e2=located(expression) { Assign (e1, e2) } (*Affectation*)
   | EXCL e=located(expression) { Read e } (*DeAllocation*)
-  | e1=located(expression) binop e2=located(expression) { Apply(e1,e2) } (* Binop apply *)
+  | eb=located(binexpr) e2=located(expression) { Apply(eb,e2) } (* Binop apply *)
+  | e1=located(expression) e2=located(expression) { Apply (e1, e2) } (*Application de fonction*)
   | MATCH e=located(expression) WITH branches=branches { Case (e, branches) } (*Pattern matching*)
   | IF e1=located(expression) THEN e2=located(expression) ELSE e3=located(expression) { IfThenElse (e1, e2, e3) } (*IfThenElse*)
   | WHILE e1=located(expression) DO e2=located(expression) { While (e1, e2) } (*While*)
@@ -210,17 +222,17 @@ label_expression:
   | l=located(lid) EGAL e=located(expression) { (l, e) }
  
 %inline binop:
-  |PLUS { "+" }
-  |MOINS { "-" }
-  |MUL { "*" }
-  |SLASH { "/" }
-  |AND { "&&" }
-  |OR { "||" }
-  |INF { "<?" }
-  |INFEG { "<=?" }
-  |SUP { ">?" }
-  |SUPEG { ">=?" }
-  |EGAL { "=?" }
+  | PLUS  { "`+`"  }
+  | MOINS { "`-`"  }
+  | MUL   { "`*`"  }
+  | SLASH { "`/`"  }
+  | INF   { "`>?`"  }
+  | INFEG { "`>=?`" }
+  | SUP   { "`<?`"  }
+  | SUPEG { "`<=?`" }
+  | EGAL  { "`=?`"  }
+  | AND   { "`&&`" }
+  | OR    { "`||`" }
   
 
 %inline literal:
