@@ -38,9 +38,9 @@ rule token = parse
   | newline         { next_line_and token lexbuf }
   | blank+          { token lexbuf }
 
-  | int             { INT }
-  | id_maj          { IDMAJ }
-  | id_min          { IDMIN }
+  | int+ as d       { INT (Int64.of_string d) }
+  | id_maj  as id   { CID id }
+  | id_min as id    { IDMIN id }
   | "if"            { IF }
   | "while"         { WHILE }
   | "then"          { THEN }
