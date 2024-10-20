@@ -10,7 +10,7 @@
        THEN ELSE MATCH REF PV FLECHE INF SUP EGAL DP 
        EXCL MOINS EXTERN TUBE LET FUN AND CRG CRD US 
        ACCD ACCG ESP TO WITH PT BS INFEG SUPEG OR PLUS
-       SLASH
+       SLASH EG IDMIN TYPE 
 
 %token<string> TC TV LABID VARID CHAINE CID
 %token<char> CHAR
@@ -182,7 +182,7 @@ label_expression:
   | INFEG { "`>=?`" }
   | SUP   { "`<?`"  }
   | SUPEG { "`<=?`" }
-  | EGAL  { "`=?`"  }
+  | EG  { "`=?`"  }
   | AND   { "`&&`" }
   | OR    { "`||`" }
   
