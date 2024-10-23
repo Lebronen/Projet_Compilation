@@ -34,8 +34,8 @@ program:
   p = list(located(definition)) EOF { p }
 
 tv_list:
-  INF tv=located(tvar) SUP { [tv] }
-  |INF tv=located(tvar) VIRGULE tl=separated_nonempty_list(VIRGULE, located(tvar)) SUP {[tv]@tl}
+  // INF tv=located(tvar) SUP { [tv] }
+  |INF tv=located(tvar) VIRGULE tl=separated_list(VIRGULE, located(tvar)) SUP {[tv]@tl}
 
 vid:
   v=TV { Id v }
@@ -52,16 +52,16 @@ definition:
   | v=vdefinition { DefineValue v }
 
 type_list:
-  PARG t=located(hopix_type) PARD { [t] }
-  |PARG t=located(hopix_type) VIRGULE tl=separated_nonempty_list(VIRGULE, located(hopix_type)) PARD {[t]@tl}
+  // PARG t=located(hopix_type) PARD { [t] }
+  |PARG t=located(hopix_type) VIRGULE tl=separated_list(VIRGULE, located(hopix_type)) PARD {[t]@tl}
 
 constr_list:
   c=located(constructor) { (c, []) }
   | c=located(constructor) tl=type_list { c, tl }
 
 sum_type:
-  cl=constr_list TUBE l=separated_nonempty_list(TUBE, constr_list) { DefineSumType ([cl] @ l) }
-  | cl=constr_list { DefineSumType [cl] }
+  cl=constr_list TUBE l=separated_list(TUBE, constr_list) { DefineSumType ([cl] @ l) }
+  // | cl=constr_list { DefineSumType [cl] }
 
 lid:
   lb=TV { LId lb }
@@ -70,8 +70,8 @@ label_type:
   lb=located(lid) DP t=located(hopix_type) { (lb, t) }
 
 label_list:
-  ACCD lt=label_type { DefineRecordType ([lt]) }
-  |ACCD lt=label_type VIRGULE l=separated_nonempty_list(VIRGULE, label_type) { DefineRecordType ([lt] @ l) }
+  // ACCD lt=label_type { DefineRecordType ([lt]) }
+  |ACCD lt=label_type VIRGULE l=separated_list(VIRGULE, label_type) { DefineRecordType ([lt] @ l) }
 
 tdefinition:
   st=sum_type { st }
@@ -81,8 +81,8 @@ is_ts:
   DP ts=located(type_scheme) { ts }
 
 vdefinition:
-  FUN fd=fundef { RecFunctions ([fd]) }
-  |FUN fd=fundef AND fl=separated_nonempty_list(AND, fundef) {RecFunctions ([fd] @ fl)}
+  // FUN fd=fundef { RecFunctions ([fd]) }
+  |FUN fd=fundef AND fl=separated_list(AND, fundef) {RecFunctions ([fd] @ fl)}
   | LET v=located(vid) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
 
 anonymous_fundef:
@@ -96,8 +96,8 @@ tcon:
 
 type_constr:
   tc=tcon { TyCon (tc, []) }
-  | tc=tcon INF t=located(hopix_type) SUP { TyCon (tc, [t]) }
-  | tc=tcon INF t=located(hopix_type) VIRGULE lt=separated_nonempty_list(VIRGULE, located(hopix_type)) SUP { TyCon (tc, [t] @ lt) }
+  // | tc=tcon INF t=located(hopix_type) SUP { TyCon (tc, [t]) }
+  | tc=tcon INF t=located(hopix_type) VIRGULE lt=separated_list(VIRGULE, located(hopix_type)) SUP { TyCon (tc, [t] @ lt) }
 
 hopix_type:
   PARG t=hopix_type PARD { t }
@@ -122,15 +122,15 @@ p_uplets:
 
 et_val:
   cid=located(constructor) lt=option(type_list) { PTaggedValue (cid, lt, []) }
-  |cid=located(constructor) lt=option(type_list) PARG p=located(pattern) PARD { PTaggedValue (cid, lt, [p]) }
-  |cid=located(constructor) lt=option(type_list) PARG p=located(pattern) VIRGULE lp=separated_nonempty_list(VIRGULE, located(pattern)) PARD { PTaggedValue (cid, lt, [p] @ lp) }
+  // |cid=located(constructor) lt=option(type_list) PARG p=located(pattern) PARD { PTaggedValue (cid, lt, [p]) }
+  |cid=located(constructor) lt=option(type_list) PARG p=located(pattern) VIRGULE lp=separated_list(VIRGULE, located(pattern)) PARD { PTaggedValue (cid, lt, [p] @ lp) }
 
 p_label_list:
   l=located(lid) EGAL p=located(pattern) { (l, p) }
 
 rect:
-  ACCG first=p_label_list ACCD { [first] }
-  |ACCG first=p_label_list VIRGULE ll=separated_nonempty_list(VIRGULE, p_label_list) ACCD { [first] @ ll }
+  // ACCG first=p_label_list ACCD { [first] }
+  |ACCG first=p_label_list VIRGULE ll=separated_list(VIRGULE, p_label_list) ACCD { [first] @ ll }
 
 record_type:
   r=rect lt=option(type_list) { PRecord (r, lt) }  
@@ -143,17 +143,14 @@ pattern:
   | pu=p_uplets { pu }
   | et=et_val { et }
   | rt=record_type { rt }
-  | p1=located(pattern) TUBE p2=located(pattern) { POr ([p1] @ [p2]) }
   | p1=located(pattern) TUBE p2=located(pattern) TUBE lord=separated_list(TUBE, located(pattern)) { POr ([p1] @ [p2] @ lord) }
-  | p1=located(pattern) ESP p2=located(pattern) { PAnd ([p1] @ [p2]) }
   | p1=located(pattern) ESP p2=located(pattern) ESP lande=separated_list(ESP, located(pattern)) { PAnd ([p1] @ [p2] @ lande) }
 
 branch:
   p=located(pattern) FLECHE e=located(expression) { Branch (p, e) }
 
 branches:
-  option(TUBE) b=located(branch) { [b] }
-  |option(TUBE) b=located(branch) TUBE lb=separated_nonempty_list(TUBE, located(branch)) { [b] @ lb }
+  |option(TUBE) b=located(branch) TUBE lb=separated_list(TUBE, located(branch)) { [b] @ lb }
 
 constructor:
   c=CID { KId c }
