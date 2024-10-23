@@ -10,9 +10,9 @@
        THEN ELSE MATCH REF PV FLECHE INF SUP EGAL DP 
        EXCL MOINS EXTERN TUBE LET FUN AND CRG CRD US 
        ACCD ACCG ESP TO WITH PT BS INFEG SUPEG OR PLUS
-       SLASH
+       SLASH EG TYPE 
 
-%token<string> TC TV LABID VARID CHAINE CID
+%token<string> IDMIN CHAINE CID TV
 %token<char> CHAR
 %token<Int64.t> INT
 
@@ -31,7 +31,7 @@ tv_list:
   INF tv=located(tvar) tl=separated_list(VIRGULE, located(tvar)) SUP { [tv] @ tl }
 
 vid:
-  v=VARID { Id v }
+  v=TV { Id v }
 
 typedef:
   tc=located(tcon) { DefineType (tc, [], Abstract) }
@@ -40,7 +40,7 @@ typedef:
   | tc=located(tcon) tl=tv_list EGAL td=tdefinition { DefineType (tc, tl, td) }
 
 definition:
-  t=typedef { t }
+  TYPE t=typedef { t }
   | EXTERN v=located(vid) DP ts=located(type_scheme) { DeclareExtern (v, ts) }
   | v=vdefinition { DefineValue v }
 
@@ -56,7 +56,7 @@ sum_type:
   | cl=constr_list { DefineSumType [cl] }
 
 lid:
-  lb=LABID { LId lb }
+  lb=TV { LId lb }
 
 label_type:
   lb=located(lid) DP t=located(hopix_type) { (lb, t) }
@@ -82,7 +82,7 @@ fundef:
   ts=option(is_ts) v=located(vid) p=located(pattern) EGAL e=located(expression) { (v, ts, FunctionDefinition(p, e)) }
 
 tcon:
-  tc=TC { TCon tc }
+  tc=TV { TCon tc }
 
 type_constr:
   tc=tcon { TyCon (tc, []) }
@@ -96,7 +96,7 @@ hopix_type:
   | tc=type_constr { tc }
 
 tvar:
-  tv=TV { TId tv }
+  tv=IDMIN { TId tv }
 
 type_scheme:
   t=located(hopix_type) { ForallTy ([], t) }
@@ -182,7 +182,7 @@ label_expression:
   | INFEG { "`>=?`" }
   | SUP   { "`<?`"  }
   | SUPEG { "`<=?`" }
-  | EGAL  { "`=?`"  }
+  | EG  { "`=?`"  }
   | AND   { "`&&`" }
   | OR    { "`||`" }
   
