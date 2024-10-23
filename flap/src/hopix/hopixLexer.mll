@@ -63,6 +63,8 @@ rule token = parse
   | "let"           { LET }
   | "extern"        { EXTERN}
   | "->"            { FLECHE }
+  | "and"           { AND }
+  | "or"            { OR }
 
   | ";"             { PV }
   | "="             { EGAL }
@@ -77,8 +79,8 @@ rule token = parse
   | "<?"            { INF }
   | "<=?"           { INFEG }
   (* | "=>?"           { DRARROW } *)
-  | "&&"            { AND }
-  | "||"            { OR }
+  | "&&"            { LAND }
+  | "||"            { LOR }
   | "&"             { ESP }
   | "!"             { EXCL }
   | "-"             { MOINS }
