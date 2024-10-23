@@ -19,11 +19,12 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG  INF SUP SUPEG EG FUN ELSE EGAL AND
+%nonassoc INFEG  INF SUP SUPEG EG ELSE EGAL
 %left FLECHE
 %left TV
 %left PLUS MOINS
 %left MUL SLASH
+%right LET
 
 %start<HopixAST.t> program
 
@@ -33,7 +34,8 @@ program:
   p = list(located(definition)) EOF { p }
 
 tv_list:
-  INF tv=located(tvar) tl=separated_list(VIRGULE, located(tvar)) SUP { [tv] @ tl }
+  INF tv=located(tvar) SUP { [tv] }
+  |INF tv=located(tvar) VIRGULE tl=separated_nonempty_list(VIRGULE, located(tvar)) SUP {[tv]@tl}
 
 vid:
   v=TV { Id v }
@@ -50,14 +52,15 @@ definition:
   | v=vdefinition { DefineValue v }
 
 type_list:
-  PARG t=located(hopix_type) tl=separated_list(VIRGULE, located(hopix_type)) PARD { [t] @ tl }
+  PARG t=located(hopix_type) PARD { [t] }
+  |PARG t=located(hopix_type) VIRGULE tl=separated_nonempty_list(VIRGULE, located(hopix_type)) PARD {[t]@tl}
 
 constr_list:
   c=located(constructor) { (c, []) }
   | c=located(constructor) tl=type_list { c, tl }
 
 sum_type:
-  cl=constr_list l=separated_nonempty_list(TUBE, constr_list) { DefineSumType ([cl] @ l) }
+  cl=constr_list TUBE l=separated_nonempty_list(TUBE, constr_list) { DefineSumType ([cl] @ l) }
   | cl=constr_list { DefineSumType [cl] }
 
 lid:
@@ -67,7 +70,8 @@ label_type:
   lb=located(lid) DP t=located(hopix_type) { (lb, t) }
 
 label_list:
-  ACCD lt=label_type l=separated_list(VIRGULE, label_type) { DefineRecordType ([lt] @ l) }
+  ACCD lt=label_type { DefineRecordType ([lt]) }
+  |ACCD lt=label_type VIRGULE l=separated_nonempty_list(VIRGULE, label_type) { DefineRecordType ([lt] @ l) }
 
 tdefinition:
   st=sum_type { st }
@@ -92,13 +96,15 @@ tcon:
 
 type_constr:
   tc=tcon { TyCon (tc, []) }
-  | tc=tcon INF t=located(hopix_type) lt=separated_list(VIRGULE, located(hopix_type)) SUP { TyCon (tc, [t] @ lt) }
+  | tc=tcon INF t=located(hopix_type) SUP { TyCon (tc, [t]) }
+  | tc=tcon INF t=located(hopix_type) VIRGULE lt=separated_nonempty_list(VIRGULE, located(hopix_type)) SUP { TyCon (tc, [t] @ lt) }
 
 hopix_type:
   PARG t=hopix_type PARD { t }
   | tv=tvar { TyVar tv }
   | t1=located(hopix_type) FLECHE t2=located(hopix_type) { TyArrow (t1, t2) }
-  | t1=located(hopix_type) MUL t2=located(hopix_type) lt=separated_list(MUL, located(hopix_type)) { TyTuple ([t1] @ [t2] @ lt) }
+  | t1=located(hopix_type) MUL t2=located(hopix_type) { TyTuple ([t1] @ [t2]) }
+  | t1=located(hopix_type) MUL t2=located(hopix_type) MUL lt=separated_nonempty_list(MUL, located(hopix_type)) { TyTuple ([t1] @ [t2] @ lt) }
   | tc=type_constr { tc }
 
 tvar:
@@ -106,21 +112,25 @@ tvar:
 
 type_scheme:
   t=located(hopix_type) { ForallTy ([], t) }
-  | CRG tv=located(tvar) lt=separated_list(VIRGULE, located(tvar)) CRD t=located(hopix_type) { ForallTy ([tv] @ lt, t) }
+  | CRG tv=located(tvar) CRD t=located(hopix_type) { ForallTy ([tv], t) }
+  | CRG tv=located(tvar) VIRGULE lt=separated_nonempty_list(VIRGULE, located(tvar)) CRD t=located(hopix_type) { ForallTy ([tv] @ lt, t) }
 
 p_uplets:
   PARG PARD { PTuple [] }
-  | PARG p=located(pattern) lp=separated_list(VIRGULE, located(pattern)) PARD { PTuple ([p] @ lp) }
+  | PARG p=located(pattern) PARD { PTuple ([p]) }
+  | PARG p=located(pattern) VIRGULE lp=separated_nonempty_list(VIRGULE, located(pattern)) PARD { PTuple ([p] @ lp) }
 
 et_val:
   cid=located(constructor) lt=option(type_list) { PTaggedValue (cid, lt, []) }
-  | cid=located(constructor) lt=option(type_list) PARG p=located(pattern) lp=separated_list(VIRGULE, located(pattern)) PARD { PTaggedValue (cid, lt, [p] @ lp) }
+  |cid=located(constructor) lt=option(type_list) PARG p=located(pattern) PARD { PTaggedValue (cid, lt, [p]) }
+  |cid=located(constructor) lt=option(type_list) PARG p=located(pattern) VIRGULE lp=separated_nonempty_list(VIRGULE, located(pattern)) PARD { PTaggedValue (cid, lt, [p] @ lp) }
 
 p_label_list:
   l=located(lid) EGAL p=located(pattern) { (l, p) }
 
 rect:
-  ACCG first=p_label_list ll=separated_list(VIRGULE, p_label_list) ACCD { [first] @ ll }
+  ACCG first=p_label_list ACCD { [first] }
+  |ACCG first=p_label_list VIRGULE ll=separated_nonempty_list(VIRGULE, p_label_list) ACCD { [first] @ ll }
 
 record_type:
   r=rect lt=option(type_list) { PRecord (r, lt) }  
@@ -133,14 +143,17 @@ pattern:
   | pu=p_uplets { pu }
   | et=et_val { et }
   | rt=record_type { rt }
-  | p1=located(pattern) TUBE p2=located(pattern) lord=separated_list(TUBE, located(pattern)) { POr ([p1] @ [p2] @ lord) }
-  | p1=located(pattern) ESP p2=located(pattern) lande=separated_list(ESP, located(pattern)) { PAnd ([p1] @ [p2] @ lande) }
+  | p1=located(pattern) TUBE p2=located(pattern) { POr ([p1] @ [p2]) }
+  | p1=located(pattern) TUBE p2=located(pattern) TUBE lord=separated_list(TUBE, located(pattern)) { POr ([p1] @ [p2] @ lord) }
+  | p1=located(pattern) ESP p2=located(pattern) { PAnd ([p1] @ [p2]) }
+  | p1=located(pattern) ESP p2=located(pattern) ESP lande=separated_list(ESP, located(pattern)) { PAnd ([p1] @ [p2] @ lande) }
 
 branch:
   p=located(pattern) FLECHE e=located(expression) { Branch (p, e) }
 
 branches:
-  option(TUBE) b=located(branch) lb=separated_list(TUBE, located(branch)) { [b] @ lb }
+  option(TUBE) b=located(branch) { [b] }
+  |option(TUBE) b=located(branch) TUBE lb=separated_nonempty_list(TUBE, located(branch)) { [b] @ lb }
 
 constructor:
   c=CID { KId c }
@@ -157,8 +170,10 @@ binexpr:
 expression:
   i=located(literal) { Literal i }
   | v=located(vid) tl=option(type_list) { Variable (v, tl) }
-  | cid=located(constructor) lt=option(type_list) PARG el=separated_list(VIRGULE, located(expression)) PARD { Tagged (cid, lt, el) }
-  | ACCG rl=separated_list(VIRGULE, label_expression) ACCD lt=option(type_list) { Record (rl, lt) }
+  | cid=located(constructor) lt=option(type_list) PARG PARD { Tagged (cid, lt, []) }
+  | cid=located(constructor) lt=option(type_list) PARG VIRGULE el=separated_nonempty_list(VIRGULE, located(expression)) PARD { Tagged (cid, lt, el) }
+  | ACCG ACCD lt=option(type_list) { Record ([], lt) }
+  | ACCG VIRGULE rl=separated_nonempty_list(VIRGULE, label_expression) ACCD lt=option(type_list) { Record (rl, lt) }
   | e=located(expression) PT l=located(lid) lt=option(type_list) { Field (e, l, lt) }
   | PARG el=separated_list(VIRGULE, located(expression)) PARD { Tuple el }
   | e1=located(expression) PV e2=located(expression) { Sequence [e1; e2] }
