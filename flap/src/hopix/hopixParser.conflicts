@@ -1,7 +1,6 @@
 
 ** Conflict (shift/reduce) in state 248.
-** Tokens involved: TV LET DP
-** The following explanations concentrate on token TV.
+** Token involved: LET
 ** This state is reached from program after reading:
 
 FUN option(is_ts) vid pattern EGAL expression
@@ -11,25 +10,26 @@ FUN option(is_ts) vid pattern EGAL expression
 
 program 
 list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
 (?)
 
-** In state 248, looking ahead at TV, reducing production
+** In state 248, looking ahead at LET, shifting is permitted
+** because of the following sub-derivation:
+
+definition list(located(definition)) 
+vdefinition 
+FUN fundef 
+    option(is_ts) vid pattern EGAL expression 
+                                   expression expression 
+                                              . LET vid option(is_ts) EGAL expression PV expression 
+
+** In state 248, looking ahead at LET, reducing production
 ** fundef -> option(is_ts) vid pattern EGAL expression
 ** is permitted because of the following sub-derivation:
 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) // lookahead token appears because loption(separated_nonempty_list(AND,fundef)) can begin with TV
+definition list(located(definition)) // lookahead token appears because list(located(definition)) can begin with LET
+vdefinition // lookahead token is inherited
+FUN fundef // lookahead token is inherited
     option(is_ts) vid pattern EGAL expression . 
-
-** In state 248, looking ahead at TV, shifting is permitted
-** because of the following sub-derivation:
-
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
-    option(is_ts) vid pattern EGAL expression 
-                                   expression expression 
-                                              vid option(type_list) 
-                                              . TV 
 
 ** Conflict (shift/reduce) in state 242.
 ** Token involved: LET
@@ -62,7 +62,7 @@ vdefinition // lookahead token is inherited
 LET vid option(is_ts) EGAL expression . 
 
 ** Conflict (shift/reduce/reduce) in state 241.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG OR MUL MOINS MATCH LET INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS AND ACCG
+** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -100,7 +100,7 @@ expression expression // lookahead token appears because expression can begin wi
 WHILE expression expression . 
 
 ** Conflict (shift/reduce) in state 239.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG OR MUL MOINS MATCH LET INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS AND ACCG
+** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -208,7 +208,7 @@ MATCH expression WITH branches
                                           . TV 
 
 ** Conflict (shift/reduce) in state 229.
-** Tokens involved: WHILE TV SUPEG SUP REF PV PT PARG OR MATCH LET INT INFEG INF IF FOR EXCL EG DP CID CHAR CHAINE BS ACCG
+** Tokens involved: WHILE REF PT PARG MATCH LET INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -243,7 +243,7 @@ MATCH expression WITH branches
                                                              . WHILE expression expression 
 
 ** Conflict (shift/reduce/reduce) in state 221.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG OR MUL MOINS MATCH LET INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS AND ACCG
+** Tokens involved: WHILE REF PT PARG MATCH LET INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -282,7 +282,7 @@ LET vid option(is_ts) EGAL expression PV expression
                                                     . WHILE expression expression 
 
 ** Conflict (shift/reduce) in state 218.
-** Tokens involved: WHILE TV SUPEG SUP REF PV PT PARG OR MATCH LET INT INFEG INF IF FOR EXCL EG DP CID CHAR CHAINE BS ACCG
+** Tokens involved: WHILE REF PT PARG MATCH LET INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -313,7 +313,7 @@ IF expression THEN expression ELSE expression
                                               . WHILE expression expression 
 
 ** Conflict (shift/reduce) in state 213.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG OR MUL MOINS MATCH LET INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS AND ACCG
+** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -344,7 +344,7 @@ expression expression // lookahead token appears because expression can begin wi
 FOR vid FROM expression TO expression DO expression . 
 
 ** Conflict (shift/reduce) in state 208.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG OR MUL MOINS MATCH LET INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS AND ACCG
+** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -375,7 +375,7 @@ EXCL expression
                 . WHILE expression expression 
 
 ** Conflict (shift/reduce) in state 206.
-** Tokens involved: WHILE TV SUPEG SUP REF PV PT PARG OR MATCH LET INT INFEG INF IF FOR EXCL EG DP CID CHAR CHAINE BS ACCG
+** Tokens involved: WHILE REF PT PARG MATCH LET INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -408,7 +408,7 @@ BS anonymous_fundef
                              . WHILE expression expression 
 
 ** Conflict (shift/reduce) in state 200.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG OR MUL MOINS MATCH LET INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS AND ACCG
+** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -469,7 +469,7 @@ constructor option(type_list) PARG loption(separated_nonempty_list(VIRGULE,locat
             . PARG hopix_type loption(separated_nonempty_list(VIRGULE,located(hopix_type))) PARD 
 
 ** Conflict (shift/reduce) in state 188.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG OR MUL MOINS MATCH LET INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS AND ACCG
+** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -529,8 +529,8 @@ expression DP hopix_type .
 expression DP hopix_type 
               hopix_type . MUL hopix_type loption(separated_nonempty_list(MUL,located(hopix_type))) 
 
-** Conflict (shift/reduce) in state 184.
-** Tokens involved: WHILE TV SUPEG SUP REF PV PT PARG OR MATCH LET INT INFEG INF IF FOR EXCL EG DP CID CHAR CHAINE BS ACCG
+** Conflict (shift/reduce) in state 185.
+** Tokens involved: WHILE REF PT PARG MATCH LET INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -546,21 +546,21 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 184, looking ahead at WHILE, reducing production
+** In state 185, looking ahead at WHILE, reducing production
 ** expression -> expression EGAL expression
 ** is permitted because of the following sub-derivation:
 
 expression expression // lookahead token appears because expression can begin with WHILE
 expression EGAL expression . 
 
-** In state 184, looking ahead at WHILE, shifting is permitted
+** In state 185, looking ahead at WHILE, shifting is permitted
 ** because of the following sub-derivation:
 
 expression EGAL expression 
                 expression expression 
                            . WHILE expression expression 
 
-** Conflict (shift/reduce) in state 180.
+** Conflict (shift/reduce) in state 179.
 ** Token involved: INT
 ** This state is reached from program after reading:
 
@@ -576,7 +576,7 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 180, looking ahead at INT, reducing production
+** In state 179, looking ahead at INT, reducing production
 ** binid -> MOINS
 ** is permitted because of the following sub-derivation:
 
@@ -585,7 +585,7 @@ expression binliteral // lookahead token is inherited
            binid // lookahead token is inherited
            MOINS . 
 
-** In state 180, looking ahead at INT, shifting is permitted
+** In state 179, looking ahead at INT, shifting is permitted
 ** because of the following sub-derivation:
 
 expression expression 
@@ -623,7 +623,7 @@ expression PT lid option(type_list)
                   . PARG hopix_type loption(separated_nonempty_list(VIRGULE,located(hopix_type))) PARD 
 
 ** Conflict (shift/reduce) in state 173.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG OR MUL MOINS MATCH LET INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS AND ACCG
+** Tokens involved: WHILE REF PT PARG MATCH LET INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -729,7 +729,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
                       (?)
 
@@ -776,7 +776,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
                       (?)
 
@@ -810,7 +810,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
                       p_uplets 
                       (?)
@@ -843,7 +843,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
                       et_val 
                       (?)
@@ -876,7 +876,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
                       (?)
 
@@ -924,7 +924,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
                       (?)
 
@@ -990,7 +990,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
                       (?)
 
@@ -1022,7 +1022,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
                       (?)
 
@@ -1053,7 +1053,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
                       p_uplets 
                       (?)
@@ -1077,7 +1077,7 @@ PARG pattern loption(separated_nonempty_list(VIRGULE,located(pattern))) PARD
           . PARG hopix_type loption(separated_nonempty_list(VIRGULE,located(hopix_type))) PARD 
 
 ** Conflict (shift/reduce/reduce) in state 35.
-** Tokens involved: WITH WHILE VIRGULE US TYPE TV TUBE TO THEN SUPEG SUP SLASH REF PV PT PLUS PARG PARD OR MUL MOINS MATCH LET INT INFEG INF IF IDMIN FUN FOR FLECHE EXTERN EXCL ESP EOF ELSE EGAL EG DP DO CID CHAR CHAINE BS AND ACCG ACCD
+** Tokens involved: WITH WHILE VIRGULE US TYPE TV TUBE TO THEN SUPEG SUP SLASH REF PV PT PLUS PARG PARD MUL MOINS MATCH LOR LET LAND INT INFEG INF IF IDMIN FUN FOR FLECHE EXTERN EXCL ESP EOF ELSE EGAL EG DP DO CID CHAR CHAINE BS AND ACCG ACCD
 ** The following explanations concentrate on token TV.
 ** This state is reached from program after reading:
 
@@ -1090,7 +1090,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     (?)
 
 ** In state 35, looking ahead at TV, reducing production
@@ -1151,7 +1151,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     option(is_ts) vid pattern EGAL expression 
     is_ts 
     DP type_scheme 
@@ -1189,7 +1189,7 @@ program
 list(located(definition)) EOF 
 definition list(located(definition)) 
 vdefinition 
-FUN fundef loption(separated_nonempty_list(AND,fundef)) 
+FUN fundef 
     (?)
 
 ** In state 27, looking ahead at TV, reducing production

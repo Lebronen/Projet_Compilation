@@ -9,14 +9,19 @@
 %token EOF MUL VIRGULE PARG PARD WHILE DO FOR FROM IF 
        THEN ELSE MATCH REF PV FLECHE INF SUP EGAL DP 
        EXCL MOINS EXTERN TUBE LET FUN AND CRG CRD US 
-       ACCD ACCG ESP TO WITH PT BS INFEG SUPEG OR PLUS
-       SLASH EG TYPE 
+       ACCD ACCG ESP TO WITH PT BS INFEG SUPEG PLUS
+       SLASH EG TYPE LAND LOR
 
 %token<string> IDMIN CHAINE CID TV
 %token<char> CHAR
 %token<Int64.t> INT
 
-%nonassoc AND ELSE
+%right PV
+%left LOR
+%left LAND
+%nonassoc INFEG  INF SUP SUPEG EG FUN ELSE EGAL AND
+%left FLECHE
+%left TV
 %left PLUS MOINS
 %left MUL SLASH
 
@@ -72,7 +77,8 @@ is_ts:
   DP ts=located(type_scheme) { ts }
 
 vdefinition:
-  FUN fd=fundef fl=separated_list(AND, fundef) { RecFunctions ([fd] @ fl) }
+  FUN fd=fundef { RecFunctions ([fd]) }
+  |FUN fd=fundef AND fl=separated_nonempty_list(AND, fundef) {RecFunctions ([fd] @ fl)}
   | LET v=located(vid) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
 
 anonymous_fundef:
@@ -183,8 +189,8 @@ label_expression:
   | SUP   { "`<?`"  }
   | SUPEG { "`<=?`" }
   | EG  { "`=?`"  }
-  | AND   { "`&&`" }
-  | OR    { "`||`" }
+  | LAND   { "`&&`" }
+  | LOR    { "`||`" }
   
 
 %inline literal:
