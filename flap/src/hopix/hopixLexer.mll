@@ -63,15 +63,16 @@ rule token = parse
   
   | ";"             { PV }
   | "="             { EGAL }
-  | "<"             { INF }
-  | ">"             { SUP }
   | ":"             { DP }
   | "."             { PT }
-  | "=?"            { EGAL }
-  | ">?"            { SUP }
   | ">=?"           { SUPEG }
   | "<?"            { INF }
   | "<=?"           { INFEG }
+  | ":="            { DEGAL}
+  | "=?"            { EGAL }
+  | ">?"            { SUP }
+  | "<"             { INF }
+  | ">"             { SUP }
   | "&&"            { LAND }
   | "||"            { LOR }
   | "&"             { ESP }
@@ -104,8 +105,7 @@ rule token = parse
   (** Lexing error. *)
   | _               { error lexbuf "unexpected character." }
 
- and comment level = parse  
- (*Inspiré de la lecture de commentaire de Hobix*)
+and comment level = parse 
   | "*}" {
     if level = 1 then
       token lexbuf

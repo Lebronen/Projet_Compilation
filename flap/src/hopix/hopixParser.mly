@@ -10,7 +10,7 @@
        THEN ELSE MATCH REF PV FLECHE INF SUP EGAL DP 
        EXCL MOINS EXTERN TUBE LET FUN AND CRG CRD US 
        ACCD ACCG ESP TO WITH PT BS INFEG SUPEG PLUS
-       SLASH EG TYPE LAND LOR UNTIL
+       SLASH EG TYPE LAND LOR UNTIL DEGAL
 
 %token<string> IDMIN CHAINE CID TV
 %token<char> CHAR
@@ -19,7 +19,7 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG  INF SUP SUPEG EG EGAL DP PT REF EXCL 
+%nonassoc INFEG  INF SUP SUPEG EG DEGAL DP PT REF EXCL
 %right FLECHE
 %left PLUS MOINS
 %left MUL SLASH
@@ -207,7 +207,7 @@ simple_expression:
   | e1=located(expression) PV e2=located(expression) { Sequence [e1; e2] }
   | BS fd=anonymous_fundef { Fun fd }
   | REF e=located(expression) { Ref e }
-  | e1=located(simple_expression) EGAL e2=located(expression) { Assign (e1, e2) }
+  | e1=located(simple_expression) DEGAL e2=located(expression) { Assign (e1, e2) }
   | EXCL e=located(expression) { Read e }
   | MATCH e=located(expression) WITH branches=branches { Case (e, branches) }
   | IF PARG e1=located(expression) PARD THEN ACCG e2=located(expression)ACCD ELSE ACCG e3=located(expression) ACCD { IfThenElse (e1, e2, e3) }
