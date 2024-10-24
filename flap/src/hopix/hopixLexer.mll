@@ -51,7 +51,7 @@ rule token = parse
   | "then"          { THEN }
   | "else"          { ELSE }
   | "do"            { DO }
-  (* | "until"         { UNTIL } *)
+  | "until"         { UNTIL }
   | "with"          { WITH }
   | "ref"           { REF }
   | "for"           { FOR }
@@ -59,7 +59,7 @@ rule token = parse
   | "to"            { TO }
   | "match"         { MATCH }
   | "fun"           { FUN }
-  (* | "type"          { TYPE } *)
+  | "type"          { TYPE }
   | "let"           { LET }
   | "extern"        { EXTERN}
   | "->"            { FLECHE }
