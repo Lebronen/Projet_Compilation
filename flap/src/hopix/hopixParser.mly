@@ -71,7 +71,7 @@ label_type:
   lb=located(lid) DP t=located(hopix_type) { (lb, t) }
 
 label_list:
-  // ACCD lt=label_type { DefineRecordType ([lt]) }
+  |ACCD lt=label_type { DefineRecordType ([lt]) }
   |ACCD lt=label_type VIRGULE l=separated_list(VIRGULE, label_type) { DefineRecordType ([lt] @ l) }
 
 tdefinition:
@@ -82,8 +82,8 @@ is_ts:
   DP ts=located(type_scheme) { ts }
 
 vdefinition:
-  // FUN fd=fundef { RecFunctions ([fd]) }
-  FUN fd=fundef AND fl=separated_list(AND, fundef) {RecFunctions ([fd] @ fl)}
+   FUN fd=fundef { RecFunctions ([fd]) }
+  | FUN fd=fundef AND fl=separated_list(AND, fundef) {RecFunctions ([fd] @ fl)}
   | LET v=located(varid) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
 
 anonymous_fundef:
@@ -97,7 +97,7 @@ tcon:
 
 type_constr:
   tc=tcon { TyCon (tc, []) }
-  // | tc=tcon INF t=located(hopix_type) SUP { TyCon (tc, [t]) }
+  | tc=tcon INF t=located(hopix_type) SUP { TyCon (tc, [t]) }
   | tc=tcon INF t=located(hopix_type) VIRGULE lt=separated_list(VIRGULE, located(hopix_type)) SUP { TyCon (tc, [t] @ lt) }
 
 hopix_type:
@@ -123,14 +123,14 @@ p_uplets:
 
 et_val:
   cid=located(constructor) lt=option(type_list) { PTaggedValue (cid, lt, []) }
-  // |cid=located(constructor) lt=option(type_list) PARG p=located(pattern) PARD { PTaggedValue (cid, lt, [p]) }
+   |cid=located(constructor) lt=option(type_list) PARG p=located(pattern) PARD { PTaggedValue (cid, lt, [p]) }
   |cid=located(constructor) lt=option(type_list) PARG p=located(pattern) VIRGULE lp=separated_list(VIRGULE, located(pattern)) PARD { PTaggedValue (cid, lt, [p] @ lp) }
 
 p_label_list:
   l=located(lid) EGAL p=located(pattern) { (l, p) }
 
 rect:
-  // ACCG first=p_label_list ACCD { [first] }
+   ACCG first=p_label_list ACCD { [first] }
   |ACCG first=p_label_list VIRGULE ll=separated_list(VIRGULE, p_label_list) ACCD { [first] @ ll }
 
 record_type:
