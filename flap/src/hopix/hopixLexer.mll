@@ -97,7 +97,7 @@ rule token = parse
   | ","             { VIRGULE }
   | "_"             { US }
 
-  (* | char            { CHAR } *)
+  | char as c       { CHAR  c.[0]}
   | string as s     { CHAINE s}
   | eof             { EOF }
 

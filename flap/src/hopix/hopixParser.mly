@@ -24,7 +24,6 @@
 %left TV
 %left PLUS MOINS
 %left MUL SLASH DO
-%right LET IF WHILE
 
 %start<HopixAST.t> program
 
@@ -170,8 +169,8 @@ bin_end:
 
 while_expr:
 
-  WHILE e1=located(simple_expression) e2=located(expression) { While (e1, e2) }
-  // |DO e1=located(expression) UNTIL e2=located(simple_expression) { While(e2,e1) }
+  WHILE PARG e1=located(simple_expression) PARD ACCG e2=located(expression) ACCD { While (e1, e2) }
+  |DO ACCG e1=located(expression) ACCD UNTIL PARG e2=located(simple_expression) PARD { While(e2,e1) }
 
 double_expr:
   e1=located(simple_expression) e2=located(expression) { Apply (e1, e2) }
@@ -186,7 +185,6 @@ simple_expression:
   | e=located(expression) PT l=located(lid) lt=option(type_list) { Field (e, l, lt) }
   | PARG el=separated_list(VIRGULE, located(expression)) PARD { Tuple el }
   | e1=located(expression) PV e2=located(expression) { Sequence [e1; e2] }
-  // | LET v=located(vid) ts=option(is_ts) EGAL e1=located(expression) PV e2=located(expression) { Define (SimpleValue (v, ts, e1), e2) }
   | BS fd=anonymous_fundef { Fun fd }
   | REF e=located(expression) { Ref e }
   | e1=located(simple_expression) EGAL e2=located(expression) { Assign (e1, e2) }
