@@ -19,12 +19,12 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG  INF SUP SUPEG EG ELSE EGAL DP PT BS
+%nonassoc INFEG  INF SUP SUPEG EG ELSE EGAL DP PT
 %right FLECHE
 %left TV
 %left PLUS MOINS
-%left MUL SLASH DO
-%right LET IF WHILE
+%left MUL SLASH
+%right WHILE
 
 %start<HopixAST.t> program
 
@@ -83,7 +83,7 @@ is_ts:
 vdefinition:
   // FUN fd=fundef { RecFunctions ([fd]) }
   |FUN fd=fundef AND fl=separated_list(AND, fundef) {RecFunctions ([fd] @ fl)}
-  | LET v=located(vid) ts=option(is_ts) EGAL e=located(simple_expression) { SimpleValue (v, ts, e) }
+  | LET v=located(vid) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
 
 anonymous_fundef:
   p=located(pattern) FLECHE e=located(expression) { FunctionDefinition (p, e) }
@@ -186,13 +186,13 @@ simple_expression:
   | e=located(expression) PT l=located(lid) lt=option(type_list) { Field (e, l, lt) }
   | PARG el=separated_list(VIRGULE, located(expression)) PARD { Tuple el }
   | e1=located(expression) PV e2=located(expression) { Sequence [e1; e2] }
-  // | LET v=located(vid) ts=option(is_ts) EGAL e1=located(expression) PV e2=located(expression) { Define (SimpleValue (v, ts, e1), e2) }
   | BS fd=anonymous_fundef { Fun fd }
   | REF e=located(expression) { Ref e }
   | e1=located(simple_expression) EGAL e2=located(expression) { Assign (e1, e2) }
   | EXCL e=located(expression) { Read e }
   | MATCH e=located(expression) WITH branches=branches { Case (e, branches) }
   | IF e1=located(expression) THEN e2=located(expression) ELSE e3=located(expression) { IfThenElse (e1, e2, e3) }
+  | IF e1=located(expression) THEN e2=located(expression) {IfThenElse(e1,e2, Position.with_poss $startpos $endpos(Tuple([]))y)}
   | FOR v=located(vid) FROM PARG e1=located(expression) PARD TO PARG e2=located(expression) PARD e3=located(expression) { For (v, e1, e2, e3) }
   | e=located(expression) DP t=located(hopix_type) { TypeAnnotation (e, t) }
 
