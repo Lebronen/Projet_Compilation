@@ -19,12 +19,12 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG  INF SUP SUPEG EG ELSE EGAL
-%left FLECHE
+%nonassoc INFEG  INF SUP SUPEG EG ELSE EGAL DP PT BS
+%right FLECHE
 %left TV
 %left PLUS MOINS
-%left MUL SLASH
-%right LET
+%left MUL SLASH DO
+%right LET IF WHILE
 
 %start<HopixAST.t> program
 
@@ -164,7 +164,18 @@ binliteral:
 binexpr:
   e=located(expression) b=located(binliteral) { Apply (e, b) }
 
-expression:
+bin_end:
+
+  eb=located(binexpr) e2=located(expression) { Apply(eb,e2) }
+
+while_expr:
+
+  WHILE e1=located(simple_expression) e2=located(expression) { While (e1, e2) }
+
+double_expr:
+  e1=located(simple_expression) e2=located(expression) { Apply (e1, e2) }
+
+simple_expression:
   i=located(literal) { Literal i }
   | v=located(vid) tl=option(type_list) { Variable (v, tl) }
   | cid=located(constructor) lt=option(type_list) PARG PARD { Tagged (cid, lt, []) }
@@ -177,18 +188,23 @@ expression:
   | LET v=located(vid) ts=option(is_ts) EGAL e1=located(expression) PV e2=located(expression) { Define (SimpleValue (v, ts, e1), e2) }
   | BS fd=anonymous_fundef { Fun fd }
   | REF e=located(expression) { Ref e }
-  | e1=located(expression) EGAL e2=located(expression) { Assign (e1, e2) }
+  | e1=located(simple_expression) EGAL e2=located(expression) { Assign (e1, e2) }
   | EXCL e=located(expression) { Read e }
-  | eb=located(binexpr) e2=located(expression) { Apply(eb,e2) }
-  | e1=located(expression) e2=located(expression) { Apply (e1, e2) }
   | MATCH e=located(expression) WITH branches=branches { Case (e, branches) }
   | IF e1=located(expression) THEN e2=located(expression) ELSE e3=located(expression) { IfThenElse (e1, e2, e3) }
-  | WHILE e1=located(expression) e2=located(expression) { While (e1, e2) }
   | FOR v=located(vid) FROM e1=located(expression) TO e2=located(expression) DO e3=located(expression) { For (v, e1, e2, e3) }
   | e=located(expression) DP t=located(hopix_type) { TypeAnnotation (e, t) }
 
 label_expression:
   l=located(lid) EGAL e=located(expression) { (l, e) }
+
+expression:
+
+  e=simple_expression {e}
+  |e=while_expr {e}
+  |e=bin_end {e}
+  |e=double_expr {e}
+  
 
 
 %inline binop:

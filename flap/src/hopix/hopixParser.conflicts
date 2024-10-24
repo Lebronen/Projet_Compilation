@@ -1,10 +1,10 @@
 
-** Conflict (shift/reduce/reduce) in state 253.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
+** Conflict (shift/reduce/reduce) in state 257.
+** Tokens involved: SUPEG SUP SLASH PV PT PLUS MUL MOINS LOR LAND INFEG INF EG DP
+** The following explanations concentrate on token SUPEG.
 ** This state is reached from program after reading:
 
-LET vid option(is_ts) EGAL WHILE expression expression
+LET vid option(is_ts) EGAL WHILE simple_expression expression
 
 ** The derivations that appear below have the following common factor:
 ** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
@@ -16,30 +16,78 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 253, looking ahead at WHILE, reducing production
-** expression -> expression expression
-** is permitted because of the following sub-derivation:
-
-WHILE expression expression // lookahead token appears because expression can begin with WHILE
-      expression expression . 
-
-** In state 253, looking ahead at WHILE, shifting is permitted
+** In state 257, looking ahead at SUPEG, shifting is permitted
 ** because of the following sub-derivation:
 
-WHILE expression expression 
-                 expression expression 
-                            . WHILE expression expression 
+while_expr 
+WHILE simple_expression expression 
+                        bin_end 
+                        binexpr expression 
+                        expression binliteral 
+                                   binid 
+                                   . SUPEG 
 
-** In state 253, looking ahead at WHILE, reducing production
-** expression -> WHILE expression expression
+** In state 257, looking ahead at SUPEG, reducing production
+** double_expr -> simple_expression expression
 ** is permitted because of the following sub-derivation:
 
-expression expression // lookahead token appears because expression can begin with WHILE
-WHILE expression expression . 
+while_expr 
+WHILE simple_expression expression 
+      expression PT lid option(type_list) 
+      bin_end 
+      binexpr expression 
+      expression binliteral // lookahead token appears because binliteral can begin with SUPEG
+      double_expr // lookahead token is inherited
+      simple_expression expression . 
 
-** Conflict (shift/reduce) in state 251.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
+** In state 257, looking ahead at SUPEG, reducing production
+** while_expr -> WHILE simple_expression expression
+** is permitted because of the following sub-derivation:
+
+bin_end 
+binexpr expression 
+expression binliteral // lookahead token appears because binliteral can begin with SUPEG
+while_expr // lookahead token is inherited
+WHILE simple_expression expression . 
+
+** Conflict (shift/reduce) in state 256.
+** Token involved: MOINS
+** This state is reached from program after reading:
+
+LET vid option(is_ts) EGAL WHILE simple_expression
+
+** The derivations that appear below have the following common factor:
+** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
+
+program 
+list(located(definition)) EOF 
+definition list(located(definition)) 
+vdefinition 
+LET vid option(is_ts) EGAL expression 
+                           while_expr 
+                           (?)
+
+** In state 256, looking ahead at MOINS, reducing production
+** expression -> simple_expression
+** is permitted because of the following sub-derivation:
+
+WHILE simple_expression expression 
+      expression PT lid option(type_list) 
+      bin_end 
+      binexpr expression 
+      expression binliteral // lookahead token appears because binliteral can begin with MOINS
+      simple_expression . 
+
+** In state 256, looking ahead at MOINS, shifting is permitted
+** because of the following sub-derivation:
+
+WHILE simple_expression expression 
+                        simple_expression 
+                        . MOINS INT 
+
+** Conflict (shift/reduce) in state 255.
+** Tokens involved: SUPEG SUP SLASH PV PT PLUS MUL MOINS LOR LAND INFEG INF EG DP
+** The following explanations concentrate on token SUPEG.
 ** This state is reached from program after reading:
 
 LET vid option(is_ts) EGAL REF expression
@@ -54,21 +102,28 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 251, looking ahead at WHILE, reducing production
-** expression -> REF expression
-** is permitted because of the following sub-derivation:
-
-expression expression // lookahead token appears because expression can begin with WHILE
-REF expression . 
-
-** In state 251, looking ahead at WHILE, shifting is permitted
+** In state 255, looking ahead at SUPEG, shifting is permitted
 ** because of the following sub-derivation:
 
+simple_expression 
 REF expression 
-    expression expression 
-               . WHILE expression expression 
+    bin_end 
+    binexpr expression 
+    expression binliteral 
+               binid 
+               . SUPEG 
 
-** Conflict (shift/reduce) in state 244.
+** In state 255, looking ahead at SUPEG, reducing production
+** simple_expression -> REF expression
+** is permitted because of the following sub-derivation:
+
+bin_end 
+binexpr expression 
+expression binliteral // lookahead token appears because binliteral can begin with SUPEG
+simple_expression // lookahead token is inherited
+REF expression . 
+
+** Conflict (shift/reduce) in state 248.
 ** Token involved: TUBE
 ** This state is reached from program after reading:
 
@@ -82,31 +137,34 @@ list(located(definition)) EOF
 definition list(located(definition)) 
 vdefinition 
 LET vid option(is_ts) EGAL expression 
+                           simple_expression 
                            MATCH expression WITH branches 
                                                  (?)
 
-** In state 244, looking ahead at TUBE, reducing production
+** In state 248, looking ahead at TUBE, reducing production
 ** separated_nonempty_list(TUBE,located(branch)) -> branch
 ** is permitted because of the following sub-derivation:
 
 option(TUBE) branch TUBE loption(separated_nonempty_list(TUBE,located(branch))) // lookahead token appears
              pattern FLECHE expression // lookahead token is inherited
+                            simple_expression // lookahead token is inherited
                             MATCH expression WITH branches // lookahead token is inherited
                                                   option(TUBE) branch TUBE loption(separated_nonempty_list(TUBE,located(branch))) // lookahead token is inherited
                                                                            separated_nonempty_list(TUBE,located(branch)) // lookahead token is inherited
                                                                            branch . 
 
-** In state 244, looking ahead at TUBE, shifting is permitted
+** In state 248, looking ahead at TUBE, shifting is permitted
 ** because of the following sub-derivation:
 
 option(TUBE) branch TUBE loption(separated_nonempty_list(TUBE,located(branch))) 
              pattern FLECHE expression 
+                            simple_expression 
                             MATCH expression WITH branches 
                                                   option(TUBE) branch TUBE loption(separated_nonempty_list(TUBE,located(branch))) 
                                                                            separated_nonempty_list(TUBE,located(branch)) 
                                                                            branch . TUBE separated_nonempty_list(TUBE,located(branch)) 
 
-** Conflict (shift/reduce) in state 241.
+** Conflict (shift/reduce) in state 245.
 ** Tokens involved: TV PARG MOINS INT CID CHAR CHAINE ACCG
 ** The following explanations concentrate on token TV.
 ** This state is reached from program after reading:
@@ -123,18 +181,20 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 241, looking ahead at TV, reducing production
+** In state 245, looking ahead at TV, reducing production
 ** loption(separated_nonempty_list(TUBE,located(branch))) ->
 ** is permitted because of the following sub-derivation:
 
-expression expression // lookahead token appears because expression can begin with TV
+double_expr 
+simple_expression expression // lookahead token appears because expression can begin with TV
 MATCH expression WITH branches // lookahead token is inherited
                       option(TUBE) branch TUBE loption(separated_nonempty_list(TUBE,located(branch))) // lookahead token is inherited
                                                . 
 
-** In state 241, looking ahead at TV, shifting is permitted
+** In state 245, looking ahead at TV, shifting is permitted
 ** because of the following sub-derivation:
 
+simple_expression 
 MATCH expression WITH branches 
                       option(TUBE) branch TUBE loption(separated_nonempty_list(TUBE,located(branch))) 
                                                separated_nonempty_list(TUBE,located(branch)) 
@@ -143,47 +203,8 @@ MATCH expression WITH branches
                                                vid 
                                                . TV 
 
-** Conflict (shift/reduce) in state 239.
-** Tokens involved: WHILE REF PT PARG MATCH INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL MATCH expression WITH option(TUBE) branch TUBE pattern FLECHE expression
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           (?)
-
-** In state 239, looking ahead at WHILE, reducing production
-** branch -> pattern FLECHE expression
-** is permitted because of the following sub-derivation:
-
-expression expression // lookahead token appears because expression can begin with WHILE
-MATCH expression WITH branches // lookahead token is inherited
-                      option(TUBE) branch TUBE loption(separated_nonempty_list(TUBE,located(branch))) // lookahead token is inherited
-                                               separated_nonempty_list(TUBE,located(branch)) // lookahead token is inherited
-                                               branch // lookahead token is inherited
-                                               pattern FLECHE expression . 
-
-** In state 239, looking ahead at WHILE, shifting is permitted
-** because of the following sub-derivation:
-
-MATCH expression WITH branches 
-                      option(TUBE) branch TUBE loption(separated_nonempty_list(TUBE,located(branch))) 
-                                               separated_nonempty_list(TUBE,located(branch)) 
-                                               branch 
-                                               pattern FLECHE expression 
-                                                              expression expression 
-                                                                         . WHILE expression expression 
-
-** Conflict (shift/reduce/reduce) in state 231.
-** Tokens involved: WHILE REF PT PARG MATCH INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
+** Conflict (reduce/reduce) in state 235.
+** Tokens involved: WHILE TV REF PARG MATCH LET INT IF FOR EXCL EGAL CID CHAR CHAINE BS ACCG
 ** The following explanations concentrate on token WHILE.
 ** This state is reached from program after reading:
 
@@ -199,93 +220,27 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 231, looking ahead at WHILE, reducing production
-** expression -> expression PV expression
+** In state 235, looking ahead at WHILE, reducing production
+** simple_expression -> expression PV expression
 ** is permitted because of the following sub-derivation:
 
+simple_expression 
 LET vid option(is_ts) EGAL expression PV expression 
-                           expression expression // lookahead token appears because expression can begin with WHILE
+                           double_expr 
+                           simple_expression expression // lookahead token appears because expression can begin with WHILE
                            expression PV expression . 
 
-** In state 231, looking ahead at WHILE, reducing production
-** expression -> LET vid option(is_ts) EGAL expression PV expression
+** In state 235, looking ahead at WHILE, reducing production
+** simple_expression -> LET vid option(is_ts) EGAL expression PV expression
 ** is permitted because of the following sub-derivation:
 
-expression expression // lookahead token appears because expression can begin with WHILE
+double_expr 
+simple_expression expression // lookahead token appears because expression can begin with WHILE
 LET vid option(is_ts) EGAL expression PV expression . 
 
-** In state 231, looking ahead at WHILE, shifting is permitted
-** because of the following sub-derivation:
-
-LET vid option(is_ts) EGAL expression PV expression 
-                                         expression expression 
-                                                    . WHILE expression expression 
-
-** Conflict (shift/reduce) in state 228.
-** Tokens involved: WHILE REF PT PARG MATCH INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL IF expression THEN expression ELSE expression
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           (?)
-
-** In state 228, looking ahead at WHILE, reducing production
-** expression -> IF expression THEN expression ELSE expression
-** is permitted because of the following sub-derivation:
-
-expression expression // lookahead token appears because expression can begin with WHILE
-IF expression THEN expression ELSE expression . 
-
-** In state 228, looking ahead at WHILE, shifting is permitted
-** because of the following sub-derivation:
-
-IF expression THEN expression ELSE expression 
-                                   expression expression 
-                                              . WHILE expression expression 
-
-** Conflict (shift/reduce) in state 223.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL FOR vid FROM expression TO expression DO expression
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           (?)
-
-** In state 223, looking ahead at WHILE, shifting is permitted
-** because of the following sub-derivation:
-
-FOR vid FROM expression TO expression DO expression 
-                                         expression expression 
-                                                    . WHILE expression expression 
-
-** In state 223, looking ahead at WHILE, reducing production
-** expression -> FOR vid FROM expression TO expression DO expression
-** is permitted because of the following sub-derivation:
-
-expression expression // lookahead token appears because expression can begin with WHILE
-FOR vid FROM expression TO expression DO expression . 
-
-** Conflict (shift/reduce) in state 218.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
+** Conflict (shift/reduce) in state 222.
+** Tokens involved: SUPEG SUP SLASH PV PT PLUS MUL MOINS LOR LAND INFEG INF EG DP
+** The following explanations concentrate on token SUPEG.
 ** This state is reached from program after reading:
 
 LET vid option(is_ts) EGAL EXCL expression
@@ -300,54 +255,28 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 218, looking ahead at WHILE, reducing production
-** expression -> EXCL expression
+** In state 222, looking ahead at SUPEG, shifting is permitted
+** because of the following sub-derivation:
+
+simple_expression 
+EXCL expression 
+     bin_end 
+     binexpr expression 
+     expression binliteral 
+                binid 
+                . SUPEG 
+
+** In state 222, looking ahead at SUPEG, reducing production
+** simple_expression -> EXCL expression
 ** is permitted because of the following sub-derivation:
 
-expression expression // lookahead token appears because expression can begin with WHILE
+bin_end 
+binexpr expression 
+expression binliteral // lookahead token appears because binliteral can begin with SUPEG
+simple_expression // lookahead token is inherited
 EXCL expression . 
 
-** In state 218, looking ahead at WHILE, shifting is permitted
-** because of the following sub-derivation:
-
-EXCL expression 
-     expression expression 
-                . WHILE expression expression 
-
-** Conflict (shift/reduce) in state 216.
-** Tokens involved: WHILE REF PT PARG MATCH INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL BS pattern FLECHE expression
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           (?)
-
-** In state 216, looking ahead at WHILE, reducing production
-** anonymous_fundef -> pattern FLECHE expression
-** is permitted because of the following sub-derivation:
-
-expression expression // lookahead token appears because expression can begin with WHILE
-BS anonymous_fundef // lookahead token is inherited
-   pattern FLECHE expression . 
-
-** In state 216, looking ahead at WHILE, shifting is permitted
-** because of the following sub-derivation:
-
-BS anonymous_fundef 
-   pattern FLECHE expression 
-                  expression expression 
-                             . WHILE expression expression 
-
-** Conflict (shift/reduce) in state 214.
+** Conflict (shift/reduce) in state 218.
 ** Token involved: PARG
 ** This state is reached from program after reading:
 
@@ -363,27 +292,29 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 214, looking ahead at PARG, reducing production
+** In state 218, looking ahead at PARG, reducing production
 ** option(type_list) ->
 ** is permitted because of the following sub-derivation:
 
-expression expression // lookahead token appears because expression can begin with PARG
+double_expr 
+simple_expression expression // lookahead token appears because expression can begin with PARG
 ACCG ACCD option(type_list) // lookahead token is inherited
           . 
 
-** In state 214, looking ahead at PARG, shifting is permitted
+** In state 218, looking ahead at PARG, shifting is permitted
 ** because of the following sub-derivation:
 
+simple_expression 
 ACCG ACCD option(type_list) 
           type_list 
           . PARG hopix_type VIRGULE loption(separated_nonempty_list(VIRGULE,located(hopix_type))) PARD 
 
-** Conflict (shift/reduce) in state 207.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
+** Conflict (shift/reduce) in state 213.
+** Tokens involved: SUPEG SUP SLASH PV PT PLUS MUL MOINS LOR LAND INFEG INF EG DP
+** The following explanations concentrate on token SUPEG.
 ** This state is reached from program after reading:
 
-LET vid option(is_ts) EGAL binexpr expression
+LET vid option(is_ts) EGAL simple_expression expression
 
 ** The derivations that appear below have the following common factor:
 ** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
@@ -395,174 +326,28 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 207, looking ahead at WHILE, reducing production
-** expression -> binexpr expression
-** is permitted because of the following sub-derivation:
-
-expression expression // lookahead token appears because expression can begin with WHILE
-binexpr expression . 
-
-** In state 207, looking ahead at WHILE, shifting is permitted
+** In state 213, looking ahead at SUPEG, shifting is permitted
 ** because of the following sub-derivation:
 
+double_expr 
+simple_expression expression 
+                  bin_end 
+                  binexpr expression 
+                  expression binliteral 
+                             binid 
+                             . SUPEG 
+
+** In state 213, looking ahead at SUPEG, reducing production
+** double_expr -> simple_expression expression
+** is permitted because of the following sub-derivation:
+
+bin_end 
 binexpr expression 
-        expression expression 
-                   . WHILE expression expression 
+expression binliteral // lookahead token appears because binliteral can begin with SUPEG
+double_expr // lookahead token is inherited
+simple_expression expression . 
 
-** Conflict (shift/reduce) in state 197.
-** Token involved: PARG
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL constructor
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           (?)
-
-** In state 197, looking ahead at PARG, reducing production
-** option(type_list) ->
-** is permitted because of the following sub-derivation:
-
-constructor option(type_list) PARG PARD // lookahead token appears
-            . 
-
-** In state 197, looking ahead at PARG, shifting is permitted
-** because of the following sub-derivation:
-
-constructor option(type_list) PARG PARD 
-            type_list 
-            . PARG hopix_type VIRGULE loption(separated_nonempty_list(VIRGULE,located(hopix_type))) PARD 
-
-** Conflict (shift/reduce) in state 195.
-** Tokens involved: WHILE TV SUPEG SUP SLASH REF PV PT PLUS PARG MUL MOINS MATCH LOR LET LAND INT INFEG INF IF FOR EXCL EGAL EG DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL expression expression
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           (?)
-
-** In state 195, looking ahead at WHILE, reducing production
-** expression -> expression expression
-** is permitted because of the following sub-derivation:
-
-expression expression // lookahead token appears because expression can begin with WHILE
-expression expression . 
-
-** In state 195, looking ahead at WHILE, shifting is permitted
-** because of the following sub-derivation:
-
-expression expression 
-           expression expression 
-                      . WHILE expression expression 
-
-** Conflict (shift/reduce) in state 194.
-** Token involved: MUL
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL expression DP hopix_type
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           (?)
-
-** In state 194, looking ahead at MUL, reducing production
-** expression -> expression DP hopix_type
-** is permitted because of the following sub-derivation:
-
-binexpr expression 
-expression binliteral // lookahead token appears because binliteral can begin with MUL
-expression DP hopix_type . 
-
-** In state 194, looking ahead at MUL, shifting is permitted
-** because of the following sub-derivation:
-
-expression DP hopix_type 
-              hopix_type . MUL hopix_type 
-
-** Conflict (shift/reduce) in state 192.
-** Tokens involved: WHILE REF PT PARG MATCH INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL expression EGAL expression
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           (?)
-
-** In state 192, looking ahead at WHILE, reducing production
-** expression -> expression EGAL expression
-** is permitted because of the following sub-derivation:
-
-expression expression // lookahead token appears because expression can begin with WHILE
-expression EGAL expression . 
-
-** In state 192, looking ahead at WHILE, shifting is permitted
-** because of the following sub-derivation:
-
-expression EGAL expression 
-                expression expression 
-                           . WHILE expression expression 
-
-** Conflict (shift/reduce) in state 186.
-** Token involved: INT
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL expression MOINS
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           (?)
-
-** In state 186, looking ahead at INT, reducing production
-** binid -> MOINS
-** is permitted because of the following sub-derivation:
-
-binexpr expression // lookahead token appears because expression can begin with INT
-expression binliteral // lookahead token is inherited
-           binid // lookahead token is inherited
-           MOINS . 
-
-** In state 186, looking ahead at INT, shifting is permitted
-** because of the following sub-derivation:
-
-expression expression 
-           MOINS . INT 
-
-** Conflict (shift/reduce) in state 182.
+** Conflict (shift/reduce) in state 202.
 ** Token involved: PARG
 ** This state is reached from program after reading:
 
@@ -578,27 +363,97 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 182, looking ahead at PARG, reducing production
+** In state 202, looking ahead at PARG, reducing production
 ** option(type_list) ->
 ** is permitted because of the following sub-derivation:
 
-expression expression // lookahead token appears because expression can begin with PARG
+double_expr 
+simple_expression expression // lookahead token appears because expression can begin with PARG
 expression PT lid option(type_list) // lookahead token is inherited
                   . 
 
-** In state 182, looking ahead at PARG, shifting is permitted
+** In state 202, looking ahead at PARG, shifting is permitted
 ** because of the following sub-derivation:
 
+simple_expression 
 expression PT lid option(type_list) 
                   type_list 
                   . PARG hopix_type VIRGULE loption(separated_nonempty_list(VIRGULE,located(hopix_type))) PARD 
 
-** Conflict (shift/reduce) in state 180.
-** Tokens involved: WHILE REF PT PARG MATCH INT IF FOR EXCL DP CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
+** Conflict (shift/reduce) in state 196.
+** Tokens involved: SUPEG SUP SLASH PV PT PLUS MUL MOINS LOR LAND INFEG INF EG DP
+** The following explanations concentrate on token SUPEG.
 ** This state is reached from program after reading:
 
-LET vid option(is_ts) EGAL expression PV expression
+LET vid option(is_ts) EGAL binexpr expression
+
+** The derivations that appear below have the following common factor:
+** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
+
+program 
+list(located(definition)) EOF 
+definition list(located(definition)) 
+vdefinition 
+LET vid option(is_ts) EGAL expression 
+                           bin_end 
+                           (?)
+
+** In state 196, looking ahead at SUPEG, reducing production
+** bin_end -> binexpr expression
+** is permitted because of the following sub-derivation:
+
+binexpr expression 
+expression binliteral // lookahead token appears because binliteral can begin with SUPEG
+bin_end // lookahead token is inherited
+binexpr expression . 
+
+** In state 196, looking ahead at SUPEG, shifting is permitted
+** because of the following sub-derivation:
+
+binexpr expression 
+        bin_end 
+        binexpr expression 
+        expression binliteral 
+                   binid 
+                   . SUPEG 
+
+** Conflict (shift/reduce) in state 186.
+** Token involved: PARG
+** This state is reached from program after reading:
+
+LET vid option(is_ts) EGAL constructor
+
+** The derivations that appear below have the following common factor:
+** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
+
+program 
+list(located(definition)) EOF 
+definition list(located(definition)) 
+vdefinition 
+LET vid option(is_ts) EGAL expression 
+                           simple_expression 
+                           (?)
+
+** In state 186, looking ahead at PARG, reducing production
+** option(type_list) ->
+** is permitted because of the following sub-derivation:
+
+constructor option(type_list) PARG PARD // lookahead token appears
+            . 
+
+** In state 186, looking ahead at PARG, shifting is permitted
+** because of the following sub-derivation:
+
+constructor option(type_list) PARG PARD 
+            type_list 
+            . PARG hopix_type VIRGULE loption(separated_nonempty_list(VIRGULE,located(hopix_type))) PARD 
+
+** Conflict (shift/reduce) in state 176.
+** Tokens involved: WHILE TV REF PARG MOINS MATCH LET INT IF FOR EXCL EGAL CID CHAR CHAINE BS ACCG
+** The following explanations concentrate on token MOINS.
+** This state is reached from program after reading:
+
+LET vid option(is_ts) EGAL simple_expression
 
 ** The derivations that appear below have the following common factor:
 ** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
@@ -610,21 +465,24 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 180, looking ahead at WHILE, reducing production
-** expression -> expression PV expression
+** In state 176, looking ahead at MOINS, reducing production
+** expression -> simple_expression
 ** is permitted because of the following sub-derivation:
 
-expression expression // lookahead token appears because expression can begin with WHILE
-expression PV expression . 
+bin_end 
+binexpr expression 
+expression binliteral // lookahead token appears because binliteral can begin with MOINS
+simple_expression . 
 
-** In state 180, looking ahead at WHILE, shifting is permitted
+** In state 176, looking ahead at MOINS, shifting is permitted
 ** because of the following sub-derivation:
 
-expression PV expression 
-              expression expression 
-                         . WHILE expression expression 
+double_expr 
+simple_expression expression 
+                  simple_expression 
+                  . MOINS INT 
 
-** Conflict (shift/reduce) in state 173.
+** Conflict (shift/reduce) in state 174.
 ** Token involved: PARG
 ** This state is reached from program after reading:
 
@@ -640,17 +498,19 @@ vdefinition
 LET vid option(is_ts) EGAL expression 
                            (?)
 
-** In state 173, looking ahead at PARG, reducing production
+** In state 174, looking ahead at PARG, reducing production
 ** option(type_list) ->
 ** is permitted because of the following sub-derivation:
 
-expression expression // lookahead token appears because expression can begin with PARG
+double_expr 
+simple_expression expression // lookahead token appears because expression can begin with PARG
 vid option(type_list) // lookahead token is inherited
     . 
 
-** In state 173, looking ahead at PARG, shifting is permitted
+** In state 174, looking ahead at PARG, shifting is permitted
 ** because of the following sub-derivation:
 
+simple_expression 
 vid option(type_list) 
     type_list 
     . PARG hopix_type VIRGULE loption(separated_nonempty_list(VIRGULE,located(hopix_type))) PARD 
@@ -675,47 +535,18 @@ LET vid option(is_ts) EGAL expression
 ** option(type_list) ->
 ** is permitted because of the following sub-derivation:
 
-expression expression // lookahead token appears because expression can begin with PARG
+double_expr 
+simple_expression expression // lookahead token appears because expression can begin with PARG
 ACCG VIRGULE separated_nonempty_list(VIRGULE,label_expression) ACCD option(type_list) // lookahead token is inherited
                                                                     . 
 
 ** In state 169, looking ahead at PARG, shifting is permitted
 ** because of the following sub-derivation:
 
+simple_expression 
 ACCG VIRGULE separated_nonempty_list(VIRGULE,label_expression) ACCD option(type_list) 
                                                                     type_list 
                                                                     . PARG hopix_type VIRGULE loption(separated_nonempty_list(VIRGULE,located(hopix_type))) PARD 
-
-** Conflict (shift/reduce) in state 154.
-** Token involved: FLECHE
-** This state is reached from program after reading:
-
-LET vid option(is_ts) EGAL BS pattern DP hopix_type
-
-** The derivations that appear below have the following common factor:
-** (The question mark symbol (?) represents the spot where the derivations begin to differ.)
-
-program 
-list(located(definition)) EOF 
-definition list(located(definition)) 
-vdefinition 
-LET vid option(is_ts) EGAL expression 
-                           BS anonymous_fundef 
-                              (?)
-
-** In state 154, looking ahead at FLECHE, shifting is permitted
-** because of the following sub-derivation:
-
-pattern FLECHE expression 
-pattern DP hopix_type 
-           hopix_type . FLECHE hopix_type 
-
-** In state 154, looking ahead at FLECHE, reducing production
-** pattern -> pattern DP hopix_type
-** is permitted because of the following sub-derivation:
-
-pattern FLECHE expression // lookahead token appears
-pattern DP hopix_type . 
 
 ** Conflict (reduce/reduce) in state 151.
 ** Tokens involved: VIRGULE TUBE PARD FLECHE ESP EGAL DP ACCD
@@ -908,8 +739,10 @@ LET vid option(is_ts) EGAL expression
 ** type_constr -> tcon
 ** is permitted because of the following sub-derivation:
 
+bin_end 
 binexpr expression 
 expression binliteral // lookahead token appears because binliteral can begin with INF
+simple_expression // lookahead token is inherited
 expression DP hopix_type // lookahead token is inherited
               type_constr // lookahead token is inherited
               tcon . 
@@ -917,6 +750,7 @@ expression DP hopix_type // lookahead token is inherited
 ** In state 24, looking ahead at INF, shifting is permitted
 ** because of the following sub-derivation:
 
+simple_expression 
 expression DP hopix_type 
               type_constr 
               tcon . INF hopix_type VIRGULE loption(separated_nonempty_list(VIRGULE,located(hopix_type))) SUP 
