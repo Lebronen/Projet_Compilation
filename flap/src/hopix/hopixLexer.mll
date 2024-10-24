@@ -42,42 +42,36 @@ rule token = parse
   | "{*"            { comment 1 lexbuf           }
   | "**"            { commentline lexbuf         }
 
-  | int+ as d       { INT (Int64.of_string d) }
-  | id_infixe as id { TV id }
-  | id_maj  as id   { CID id }
-  | id_min as id    { IDMIN id }
-  | "if"            { IF }
-  | "while"         { WHILE }
-  | "then"          { THEN }
-  | "else"          { ELSE }
   | "do"            { DO }
-  | "until"         { UNTIL }
-  | "with"          { WITH }
+  | "if"            { IF }
+  | "to"            { TO }
+  | "->"            { FLECHE }
+  | "fun"           { FUN }
   | "ref"           { REF }
   | "for"           { FOR }
-  | "from"          { FROM }
-  | "to"            { TO }
-  | "match"         { MATCH }
-  | "fun"           { FUN }
-  | "type"          { TYPE }
   | "let"           { LET }
-  | "extern"        { EXTERN}
-  | "->"            { FLECHE }
   | "and"           { AND }
-
+  | "type"          { TYPE }
+  | "with"          { WITH }
+  | "from"          { FROM }
+  | "then"          { THEN }
+  | "else"          { ELSE }
+  | "until"         { UNTIL }
+  | "while"         { WHILE }
+  | "match"         { MATCH }
+  | "extern"        { EXTERN }
+  
   | ";"             { PV }
   | "="             { EGAL }
   | "<"             { INF }
   | ">"             { SUP }
   | ":"             { DP }
   | "."             { PT }
-  (* | "=>"            { DRARROW } *)
   | "=?"            { EGAL }
   | ">?"            { SUP }
   | ">=?"           { SUPEG }
   | "<?"            { INF }
   | "<=?"           { INFEG }
-  (* | "=>?"           { DRARROW } *)
   | "&&"            { LAND }
   | "||"            { LOR }
   | "&"             { ESP }
@@ -96,7 +90,13 @@ rule token = parse
   | "}"             { ACCD }
   | ","             { VIRGULE }
   | "_"             { US }
+  (* | "=>?"           { DRARROW } *)
+  (* | "=>"            { DRARROW } *)
 
+  | int+ as d       { INT (Int64.of_string d) }
+  | id_infixe as id { TV id }
+  | id_maj  as id   { CID id }
+  | id_min as id    { IDMIN id }
   | char as c       { CHAR  c.[0]}
   | string as s     { CHAINE s}
   | eof             { EOF }
