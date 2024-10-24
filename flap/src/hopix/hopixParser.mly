@@ -32,7 +32,7 @@ program:
   p = list(located(definition)) EOF { p }
 
 tv_list:
-  // INF tv=located(tvar) SUP { [tv] }
+  INF tv=located(tvar) SUP { [tv] }
   |INF tv=located(tvar) VIRGULE tl=separated_list(VIRGULE, located(tvar)) SUP {[tv]@tl}
 
 vid:
@@ -53,7 +53,7 @@ definition:
   | v=vdefinition { DefineValue v }
 
 type_list:
-  // PARG t=located(hopix_type) PARD { [t] }
+  PARG t=located(hopix_type) PARD { [t] }
   |PARG t=located(hopix_type) VIRGULE tl=separated_list(VIRGULE, located(hopix_type)) PARD {[t]@tl}
 
 constr_list:
@@ -62,7 +62,7 @@ constr_list:
 
 sum_type:
   cl=constr_list TUBE l=separated_list(TUBE, constr_list) { DefineSumType ([cl] @ l) }
-  // | cl=constr_list { DefineSumType [cl] }
+  | cl=constr_list { DefineSumType [cl] }
 
 lid:
   lb=TV { LId lb }
