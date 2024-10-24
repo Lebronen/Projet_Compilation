@@ -19,9 +19,8 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG  INF SUP SUPEG EG ELSE EGAL DP PT
+%nonassoc INFEG  INF SUP SUPEG EG EGAL DP PT
 %right FLECHE
-%left TV
 %left PLUS MOINS
 %left MUL SLASH
 %right WHILE
@@ -191,9 +190,9 @@ simple_expression:
   | e1=located(simple_expression) EGAL e2=located(expression) { Assign (e1, e2) }
   | EXCL e=located(expression) { Read e }
   | MATCH e=located(expression) WITH branches=branches { Case (e, branches) }
-  | IF e1=located(expression) THEN e2=located(expression) ELSE e3=located(expression) { IfThenElse (e1, e2, e3) }
-  | IF e1=located(expression) THEN e2=located(expression) {IfThenElse(e1,e2, Position.with_poss $startpos $endpos(Tuple([]))y)}
-  | FOR v=located(vid) FROM PARG e1=located(expression) PARD TO PARG e2=located(expression) PARD e3=located(expression) { For (v, e1, e2, e3) }
+  | IF PARG e1=located(expression) PARD THEN ACCG e2=located(expression)ACCD ELSE ACCG e3=located(expression) ACCD { IfThenElse (e1, e2, e3) }
+  | IF PARG e1=located(expression) PARD THEN ACCG e2=located(expression) ACCD {IfThenElse(e1,e2, Position.with_poss $startpos $endpos(Tuple([])))}
+  | FOR v=located(vid) FROM PARG e1=located(expression) PARD TO PARG e2=located(expression) PARD ACCG e3=located(expression) ACCD { For (v, e1, e2, e3) }
   | e=located(expression) DP t=located(hopix_type) { TypeAnnotation (e, t) }
 
 label_expression:
