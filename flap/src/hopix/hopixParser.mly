@@ -22,8 +22,7 @@
 %nonassoc INFEG  INF SUP SUPEG EG EGAL DP PT
 %right FLECHE
 %left PLUS MOINS
-%left MUL SLASH
-%right WHILE
+%left MUL SLASH DO
 
 %start<HopixAST.t> program
 
@@ -38,6 +37,9 @@ tv_list:
 
 vid:
   v=TV { Id v }
+
+varid:
+  v=IDMIN {Id v}
 
 typedef:
   tc=located(tcon) { DefineType (tc, [], Abstract) }
@@ -82,7 +84,7 @@ is_ts:
 vdefinition:
   // FUN fd=fundef { RecFunctions ([fd]) }
   |FUN fd=fundef AND fl=separated_list(AND, fundef) {RecFunctions ([fd] @ fl)}
-  | LET v=located(vid) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
+  | LET v=located(varid) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
 
 anonymous_fundef:
   p=located(pattern) FLECHE e=located(expression) { FunctionDefinition (p, e) }
@@ -138,7 +140,7 @@ pattern:
   v=located(vid) { PVariable v }
   | US { PWildcard }
   | p=located(pattern) DP t=located(hopix_type) { PTypeAnnotation (p, t) }
-  | i=located(literal) { PLiteral i }
+  | i=located(big_literal) { PLiteral i }
   | pu=p_uplets { pu }
   | et=et_val { et }
   | rt=record_type { rt }
@@ -169,8 +171,8 @@ bin_end:
 
 while_expr:
 
-  WHILE e1=located(simple_expression) e2=located(expression) { While (e1, e2) }
-  // |DO e1=located(expression) UNTIL e2=located(simple_expression) { While(e2,e1) }
+  WHILE PARG e1=located(simple_expression) PARD ACCG e2=located(expression) ACCD { While (e1, e2) }
+  |DO ACCG e1=located(expression) ACCD UNTIL PARG e2=located(simple_expression) PARD { While(e2,e1) }
 
 double_expr:
   e1=located(simple_expression) e2=located(expression) { Apply (e1, e2) }
@@ -221,10 +223,14 @@ expression:
   | LOR    { "`||`" }
   
 
+%inline big_literal : 
+  l=literal {l}
+  | MOINS x=INT {LInt (Int64.neg x)}
+
 %inline literal:
 
   x=INT {LInt x}
-  |MOINS x=INT {LInt (Int64.neg x)}
+  // |MOINS x=INT {LInt (Int64.neg x)}
   |s=CHAINE {LString s}
   |c=CHAR {LChar c}
 
