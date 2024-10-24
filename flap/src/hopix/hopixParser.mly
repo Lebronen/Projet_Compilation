@@ -83,7 +83,7 @@ is_ts:
 
 vdefinition:
   // FUN fd=fundef { RecFunctions ([fd]) }
-  |FUN fd=fundef AND fl=separated_list(AND, fundef) {RecFunctions ([fd] @ fl)}
+  FUN fd=fundef AND fl=separated_list(AND, fundef) {RecFunctions ([fd] @ fl)}
   | LET v=located(varid) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
 
 anonymous_fundef:
@@ -136,16 +136,36 @@ rect:
 record_type:
   r=rect lt=option(type_list) { PRecord (r, lt) }  
 
-pattern:
+pattern_pipe:
+
+| ap = located(atomic_pattern) TUBE ap2 = located(atomic_pattern) pl = pipe_list {POr (ap :: ap2 :: pl)}
+
+pattern_esp:
+| ap = located(atomic_pattern) ESP ap2 = located(atomic_pattern) el = esp_list {PAnd (ap :: ap2 :: el)}
+
+pipe_list:
+| TUBE ap = located(atomic_pattern) pl = pipe_list {ap :: pl}
+| { [] }
+
+esp_list:
+| ESP ap = located(atomic_pattern) pl = esp_list {ap :: pl}
+| { [] }
+
+atomic_pattern:
   v=located(vid) { PVariable v }
   | US { PWildcard }
   | p=located(pattern) DP t=located(hopix_type) { PTypeAnnotation (p, t) }
   | i=located(big_literal) { PLiteral i }
   | pu=p_uplets { pu }
   | et=et_val { et }
-  | rt=record_type { rt }
-  | p1=located(pattern) TUBE p2=located(pattern) TUBE lord=separated_list(TUBE, located(pattern)) { POr ([p1] @ [p2] @ lord) }
-  | p1=located(pattern) ESP p2=located(pattern) ESP lande=separated_list(ESP, located(pattern)) { PAnd ([p1] @ [p2] @ lande) }
+  // | rt=record_type { rt }
+  // | p1=located(pattern) TUBE p2=located(pattern) { POr ([p1] @ [p2]) }
+  // | p1=located(pattern) ESP p2=located(pattern) ESP lande=separated_list(ESP, located(pattern)) { PAnd ([p1] @ [p2] @ lande) }
+
+pattern:
+  ap=atomic_pattern {ap}
+  | pp=pattern_pipe {pp}
+  | ep = pattern_esp {ep}
 
 branch:
   p=located(pattern) FLECHE e=located(expression) { Branch (p, e) }
