@@ -19,10 +19,10 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG  INF SUP SUPEG EG EGAL DP PT
+%nonassoc INFEG  INF SUP SUPEG EG EGAL DP PT REF
 %right FLECHE
 %left PLUS MOINS
-%left MUL SLASH DO
+%left MUL SLASH
 
 %start<HopixAST.t> program
 
@@ -158,7 +158,7 @@ atomic_pattern:
   | i=located(big_literal) { PLiteral i }
   | pu=p_uplets { pu }
   | et=et_val { et }
-  // | rt=record_type { rt }
+  | rt=record_type { rt }
   // | p1=located(pattern) TUBE p2=located(pattern) { POr ([p1] @ [p2]) }
   // | p1=located(pattern) ESP p2=located(pattern) ESP lande=separated_list(ESP, located(pattern)) { PAnd ([p1] @ [p2] @ lande) }
 
@@ -205,7 +205,8 @@ simple_expression:
   | ACCG ACCD lt=option(type_list) { Record ([], lt) }
   | ACCG VIRGULE rl=separated_nonempty_list(VIRGULE, label_expression) ACCD lt=option(type_list) { Record (rl, lt) }
   | e=located(expression) PT l=located(lid) lt=option(type_list) { Field (e, l, lt) }
-  | PARG el=separated_list(VIRGULE, located(expression)) PARD { Tuple el }
+  | PARG PARD {Tuple []}
+  | PARG e=located(expression) VIRGULE el=separated_nonempty_list(VIRGULE, located(expression)) PARD { Tuple (e::el) }
   | e1=located(expression) PV e2=located(expression) { Sequence [e1; e2] }
   | BS fd=anonymous_fundef { Fun fd }
   | REF e=located(expression) { Ref e }
