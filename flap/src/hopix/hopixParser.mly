@@ -215,7 +215,8 @@ simple_expression:
   | IF PARG e1=located(expression) PARD THEN ACCG e2=located(expression)ACCD ELSE ACCG e3=located(expression) ACCD { IfThenElse (e1, e2, e3) }
   | IF PARG e1=located(expression) PARD THEN ACCG e2=located(expression) ACCD {IfThenElse(e1,e2, Position.with_poss $startpos $endpos(Tuple([])))}
   | FOR v=located(vid) FROM PARG e1=located(expression) PARD TO PARG e2=located(expression) PARD ACCG e3=located(expression) ACCD { For (v, e1, e2, e3) }
-  | e=located(expression) DP t=located(hopix_type) { TypeAnnotation (e, t) }
+  | PARG e=located(expression) DP t=located(hopix_type) PARD { TypeAnnotation (e, t) }
+  | PARG e=simple_expression PARD {e}
 
 label_expression:
   l=located(lid) EGAL e=located(expression) { (l, e) }
