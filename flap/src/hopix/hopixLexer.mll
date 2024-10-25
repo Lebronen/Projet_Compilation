@@ -69,10 +69,10 @@ rule token = parse
   | ":"             { DP }
   | "."             { PT }
   | ">=?"           { SUPEG }
-  | "<?"            { INF }
+  | "<?"            { LT }
   | "<=?"           { INFEG }
-  | "=?"            { EGAL }
-  | ">?"            { SUP }
+  | "=?"            { EG }
+  | ">?"            { GT }
   | "<"             { INF }
   | ">"             { SUP }
   | "&&"            { LAND }
