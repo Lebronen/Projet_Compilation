@@ -20,7 +20,6 @@
 %left LOR
 %left LAND
 %nonassoc INFEG SUPEG EG DEGAL PT REF EXCL
-%right FLECHE
 %left PLUS MOINS
 %left ETOILE SLASH
 
@@ -203,7 +202,7 @@ expr_with_par:
 |  { Tuple([]) }
 
 expr_seq:
-  exp1 = located(expression) exp2 = expr_seq_rec+ { Sequence(exp1 :: exp2) }
+  exp1 = located(expr_app) exp2 = expr_seq_rec+ { Sequence(exp1 :: exp2) }
 
 expr_seq_rec:
 	PV e = located(expression) { e }
