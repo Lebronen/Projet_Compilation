@@ -55,7 +55,6 @@ rule token = parse
   | "let"           { LET }
   | "and"           { AND }
   | "type"          { TYPE }
-  | "with"          { WITH }
   | "from"          { FROM }
   | "then"          { THEN }
   | "else"          { ELSE }
@@ -111,7 +110,7 @@ rule token = parse
   | "!"             { EXCL }
   | "-"             { MOINS }
   | "+"             { PLUS }
-  | "*"             { MUL }
+  | "*"             { ETOILE }
   | "/"             { SLASH }
   | "\\"            { BS }
   | "|"             { TUBE }

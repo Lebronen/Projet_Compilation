@@ -6,10 +6,10 @@
 
 %}
 
-%token EOF MUL VIRGULE PARG PARD WHILE DO FOR FROM IF 
+%token EOF ETOILE VIRGULE PARG PARD WHILE DO FOR FROM IF 
        THEN ELSE MATCH REF PV FLECHE INF SUP EGAL DP 
        EXCL MOINS EXTERN TUBE LET FUN AND CRG CRD US 
-       ACCD ACCG ESP TO WITH PT BS INFEG SUPEG PLUS
+       ACCD ACCG ESP TO PT BS INFEG SUPEG PLUS
        SLASH EG TYPE LAND LOR UNTIL DEGAL
 
 %token<string> IDMIN CHAINE CID TV
@@ -19,10 +19,10 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG  INF SUP SUPEG EG DEGAL DP PT REF EXCL
+%nonassoc INFEG INF SUP SUPEG EG DEGAL DP PT REF EXCL
 %right FLECHE
 %left PLUS MOINS
-%left MUL SLASH
+%left ETOILE SLASH
 
 %start<HopixAST.t> program
 
@@ -81,15 +81,14 @@ tdefinition:
 is_ts:
   DP ts=located(type_scheme) { ts }
 
-
 vdefinition:
-   FUN fd=fundef { RecFunctions ([fd]) }
-  | FUN fd=fundef AND fl=separated_list(AND, fundef) {RecFunctions ([fd] @ fl)}
-  | LET v=located(varid) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
+  LET v=located(varid) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
+  | FUN fd = fundef fdl = fundef_list { RecFunctions (fd :: fdl) }
 
-anonymous_fundef:
-  p=located(pattern) FLECHE e=located(expression) { FunctionDefinition (p, e) }
-
+fundef_list:
+  AND fd = fundef fdl = fundef_list { fd :: fdl}
+  | { [] }
+  
 fundef:
   ts=option(is_ts) v=located(vid) p=located(pattern) EGAL e=located(expression) { (v, ts, FunctionDefinition(p, e)) }
 
@@ -105,8 +104,8 @@ hopix_type:
   PARG t=hopix_type PARD { t }
   | tv=tvar { TyVar tv }
   | t1=located(hopix_type) FLECHE t2=located(hopix_type) { TyArrow (t1, t2) }
-  | t1=located(hopix_type) MUL t2=located(hopix_type) { TyTuple ([t1] @ [t2]) }
-  | t1=located(hopix_type) MUL t2=located(hopix_type) MUL lt=separated_nonempty_list(MUL, located(hopix_type)) { TyTuple ([t1] @ [t2] @ lt) }
+  | t1=located(hopix_type) ETOILE t2=located(hopix_type) { TyTuple ([t1] @ [t2]) }
+  | t1=located(hopix_type) ETOILE t2=located(hopix_type) ETOILE lt=separated_nonempty_list(ETOILE, located(hopix_type)) { TyTuple ([t1] @ [t2] @ lt) }
   | tc=type_constr { tc }
 
 tvar:
@@ -174,73 +173,74 @@ branches:
 constructor:
   c=CID { KId c }
 
-binid:
-  b=binop { LString b }
-
-binliteral:
-  l=located(binid) { Literal l }
-
-binexpr:
-  e=located(expression) b=located(binliteral) { Apply (e, b) }
-
-bin_end:
-
-  eb=located(binexpr) e2=located(expression) { Apply(eb,e2) }
-
-while_expr:
-
-  WHILE PARG e1=located(simple_expression) PARD ACCG e2=located(expression) ACCD { While (e1, e2) }
-  |DO ACCG e1=located(expression) ACCD UNTIL PARG e2=located(simple_expression) PARD { While(e2,e1) }
-
-double_expr:
-  e1=located(simple_expression) e2=located(expression) { Apply (e1, e2) }
-
-simple_expression:
-  i=located(literal) { Literal i }
-  | v=located(vid) tl=option(type_list) { Variable (v, tl) }
-  | cid=located(constructor) lt=option(type_list) PARG PARD { Tagged (cid, lt, []) }
-  | cid=located(constructor) lt=option(type_list) PARG VIRGULE el=separated_nonempty_list(VIRGULE, located(expression)) PARD { Tagged (cid, lt, el) }
-  | ACCG ACCD lt=option(type_list) { Record ([], lt) }
-  | ACCG VIRGULE rl=separated_nonempty_list(VIRGULE, label_expression) ACCD lt=option(type_list) { Record (rl, lt) }
-  | e=located(expression) PT l=located(lid) lt=option(type_list) { Field (e, l, lt) }
-  | PARG PARD {Tuple []}
-  | PARG e=located(expression) VIRGULE el=separated_nonempty_list(VIRGULE, located(expression)) PARD { Tuple (e::el) }
-  | e1=located(expression) PV e2=located(expression) { Sequence [e1; e2] }
-  | BS fd=anonymous_fundef { Fun fd }
-  | REF e=located(expression) { Ref e }
-  | e1=located(simple_expression) DEGAL e2=located(expression) { Assign (e1, e2) }
-  | EXCL e=located(expression) { Read e }
-  | MATCH e=located(expression) WITH branches=branches { Case (e, branches) }
-  | IF PARG e1=located(expression) PARD THEN ACCG e2=located(expression)ACCD ELSE ACCG e3=located(expression) ACCD { IfThenElse (e1, e2, e3) }
-  | IF PARG e1=located(expression) PARD THEN ACCG e2=located(expression) ACCD {IfThenElse(e1,e2, Position.with_poss $startpos $endpos(Tuple([])))}
-  | FOR v=located(vid) FROM PARG e1=located(expression) PARD TO PARG e2=located(expression) PARD ACCG e3=located(expression) ACCD { For (v, e1, e2, e3) }
-  | PARG e=located(expression) DP t=located(hopix_type) PARD { TypeAnnotation (e, t) }
-  | PARG e=expression PARD {e}
-
-label_expression:
-  l=located(lid) EGAL e=located(expression) { (l, e) }
-
 expression:
+| e = expr_app{ e }
+| e = expr_seq { e }
+| vdef = vdefinition PV e = located(expr_app) { Define(vdef, e) }
 
-  e=simple_expression {e}
-  |e=while_expr {e}
-  |e=bin_end {e}
-  |e=double_expr {e}
-  
+expr_app:
+| e = simple_expr { e }
+| PARG e = expr_with_par PARD { e }
+| exp1 = located(expr_app) b = located(binop) exp2 = located(expr_app) { let exp3 = Apply(b, exp1) in Apply((Position.unknown_pos exp3), exp2) }
+| e = located(expr_app) PT l = located(lid) opt = option(delimited(INF, separated_list(VIRGULE, located(hopix_type)), SUP)) { Field(e, l, opt) }
+| e1=located(expr_app) DEGAL e2=located(expr_app) { Assign (e1, e2) }
+| exp1 = located(expr_app) exp2 = located(expr_app) { Apply(exp1, exp2) }
 
+expr_with_par:
+|e = expression { e }
+|e = expr_tupl { e }
+|e = located(expr_app) DP t = located(hopix_type) { TypeAnnotation(e, t) }
+|  { Tuple([]) }
 
-%inline binop:
-  | PLUS   { "`+`"  }
-  | MOINS  { "`-`"  }
-  | MUL    { "`*`"  }
-  | SLASH  { "`/`"  }
-  | INF    { "`>?`" }
-  | INFEG  { "`>=?`"}
-  | SUP    { "`<?`" }
-  | SUPEG  { "`<=?`"}
-  | EG     { "`=?`" }
-  | LAND   { "`&&`" }
-  | LOR    { "`||`" }
+expr_seq:
+  exp1 = located(expression) exp2 = expr_seq_rec+ { Sequence(exp1 :: exp2) }
+
+expr_seq_rec:
+	PV e = located(expression) { e }
+
+expr_record:
+	lid = located(lid) EGAL e = located(expression) { (lid, e) }
+
+expr_tupl:
+  exp1 = located(expr_app) exp2 = expr_tuple_rec+ { Tuple(exp1 :: exp2) }
+
+expr_tuple_rec:
+	VIRGULE e = located(expr_app) { e }
+
+simple_expr:
+| l = located(literal) { Literal l }
+| v = located(vid) opt = option(delimited(INF, separated_list(VIRGULE, located(hopix_type)), SUP)) { Variable(v, opt) }
+| cid = located(constructor) opt1 = option(delimited(INF, separated_list(VIRGULE, located(hopix_type)), SUP)) opt2 = option(delimited(PARG, separated_list(VIRGULE, located(expression)), PARD)) { let expressions = match opt2 with | Some exprs -> exprs | None -> [] in Tagged(cid, opt1, expressions) }
+| REF e = located(simple_expr){ Ref e }
+| EXCL e = located(simple_expr) { Read e }
+| WHILE PARG exp1 = located(expr_app) PARD ACCG exp2 = located(expr_app) ACCD { While(exp1, exp2) }
+| FOR v = located(vid) FROM PARG exp1 = located(expr_app) PARD TO PARG exp2 = located(expr_app) PARD ACCG exp3 = located(expr_app) ACCD { For(v, exp1, exp2, exp3) }
+| IF PARG exp1 = located(expr_app) PARD THEN ACCG exp2 = located(expr_app) ACCD expOpt = option(else_aux) { let expression = Tuple([]) in let exp3 = match expOpt with | None -> unknown_pos expression | Some x -> x in IfThenElse(exp1, exp2, exp3) }
+| MATCH PARG e = located(expr_app) PARD ACCG m = branches ACCD { Case(e, m) }
+| DO ACCG exp1 = located(expr_app) ACCD UNTIL PARG exp2 = located(expr_app) PARD { let exp = While(exp2, exp1) in Sequence(exp1 :: (Position.unknown_pos exp) :: []) }
+| ACCG l = separated_nonempty_list(VIRGULE, expr_record) ACCD opt = option(delimited(INF, separated_list(VIRGULE, located(hopix_type)), SUP)) { Record(l, opt) }
+| f = expr_ano_fun { Fun(f) }
+
+expr_ano_fun:
+  BS p = located(pattern) FLECHE e = located(expression) { FunctionDefinition(p, e) }
+
+else_aux:
+	ELSE ACCG e = located(expression) ACCD { e }
+
+binop: b = located(binope){let expr = Variable(b, None) in expr}
+
+%inline binope:
+  | PLUS   {Id "`+`"  }
+  | MOINS  {Id "`-`"  }
+  | ETOILE    {Id "`*`"  }
+  | SLASH  {Id "`/`"  }
+  | INF    {Id "`>?`" }
+  | INFEG  {Id "`>=?`"}
+  | SUP    {Id "`<?`" }
+  | SUPEG  {Id "`<=?`"}
+  | EG     {Id "`=?`" }
+  | LAND   {Id "`&&`" }
+  | LOR    {Id "`||`" }
   
 
 %inline big_literal : 
