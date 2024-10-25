@@ -81,6 +81,7 @@ tdefinition:
 is_ts:
   DP ts=located(type_scheme) { ts }
 
+
 vdefinition:
    FUN fd=fundef { RecFunctions ([fd]) }
   | FUN fd=fundef AND fl=separated_list(AND, fundef) {RecFunctions ([fd] @ fl)}
@@ -214,7 +215,7 @@ simple_expression:
   | IF PARG e1=located(expression) PARD THEN ACCG e2=located(expression) ACCD {IfThenElse(e1,e2, Position.with_poss $startpos $endpos(Tuple([])))}
   | FOR v=located(vid) FROM PARG e1=located(expression) PARD TO PARG e2=located(expression) PARD ACCG e3=located(expression) ACCD { For (v, e1, e2, e3) }
   | PARG e=located(expression) DP t=located(hopix_type) PARD { TypeAnnotation (e, t) }
-  | PARG e=simple_expression PARD {e}
+  | PARG e=expression PARD {e}
 
 label_expression:
   l=located(lid) EGAL e=located(expression) { (l, e) }

@@ -11,6 +11,8 @@
   let error lexbuf =
     error "lexing" (lex_join lexbuf.lex_start_p lexbuf.lex_curr_p)
 
+  let chaine_buffer =
+    Buffer.create 13
 
 }
 
@@ -28,12 +30,13 @@ let id_infixe = "`"id_min
 
 let int = '-'?['0'-'9'] | "0x"['0'-'9' 'a'-'f' 'A'-'F']+| "0b"['0'-'1']+| "0o"['0'-'7']+
 
-let atom = (['\000'-'\255' '\\' '\"' '\n' '\t' '\b' '\r']) | ([' ' - '~'])
+let diff_base = ("0x"['0'-'9' 'a'-'f' 'A'-'F']['0'-'9' 'a'-'f' 'A'-'F']) |("0b"['0'-'1']+) 
 
-let char = "'"atom"'"
+let atom_code = ("2"['0'-'4']['0'-'9'] | "25"['0'-'5'] | ['0'-'1']['0'-'9']['0'-'9'])
 
-let string = '"' ((atom | '\'' | "\\\"") [^'\"'])*'\"' 
+let echap_char = ( 't' | 'n' | 'r' | 'b' | '\\' | '\'' )
 
+let printable = [' '-'~'] # '\''
 
 rule token = parse
   (** Layout *)
@@ -60,15 +63,44 @@ rule token = parse
   | "while"         { WHILE }
   | "match"         { MATCH }
   | "extern"        { EXTERN }
+
+  | id_infixe as id { TV id }
+  | id_maj  as id   { CID id }
+  | id_min as id    { IDMIN id }
+  | int as d        { INT (Int64.of_string d) }
   
+  | "\\"(atom_code as nb)  
+                    { CHAR (char_of_int (int_of_string nb))}
+  | "'\\" echap_char "'" as bs_char 
+                    { let c = match bs_char with
+                        | "'\\t'" -> '\t'
+                        | "'\\n'" -> '\n'
+                        | "'\\r'" -> '\r'
+                        | "'\\b'" -> '\b'
+                        | "'\\\\'" -> '\\'
+                        | "'\\''" -> '\''
+                        | _ -> error lexbuf "Mauvaise sequence d'echappemetn"
+                      in CHAR c 
+                    }
+  | "\\" (diff_base as nb )"'" 
+                    { let c = int_of_string(nb) in
+                      if c >= 0 && c <= 255 
+                      then CHAR(char_of_int c)
+                      else error lexbuf "Mauvaise formation bin ou hexa"
+                    }
+  | '\'' (printable as c) '\''
+                    { if (Char.code c >= 32) then CHAR c 
+                      else error lexbuf "Char pas affichable" }
+  
+
   | ";"             { PV }
   | "="             { EGAL }
+  | ":="            { DEGAL}
   | ":"             { DP }
   | "."             { PT }
   | ">=?"           { SUPEG }
   | "<?"            { INF }
   | "<=?"           { INFEG }
-  | ":="            { DEGAL}
   | "=?"            { EGAL }
   | ">?"            { SUP }
   | "<"             { INF }
@@ -93,17 +125,38 @@ rule token = parse
   | "_"             { US }
   (* | "=>?"           { DRARROW } *)
   (* | "=>"            { DRARROW } *)
-
-  | int+ as d       { INT (Int64.of_string d) }
-  | id_infixe as id { TV id }
-  | id_maj  as id   { CID id }
-  | id_min as id    { IDMIN id }
-  | char as c       { CHAR  c.[0]}
-  | string as s     { CHAINE s}
+  | '"'             { chaine lexbuf }
   | eof             { EOF }
 
   (** Lexing error. *)
   | _               { error lexbuf "unexpected character." }
+
+and chaine = parse
+| "\\" ( echap_char as esc) 
+             { let c = match esc with
+                  | 'n' -> '\n'
+                  | 't' -> '\t'
+                  | 'b' -> '\b'
+                  | 'r' -> '\r'
+                  | '\\' -> '\\'
+                  | '"' -> '"'
+                  | '\'' -> '\''
+                  | _ -> failwith "Echappement inattendue"
+                in
+                Buffer.add_char chaine_buffer c;
+                chaine lexbuf }
+
+| '"'       { let s = Buffer.contents chaine_buffer in
+              Buffer.clear chaine_buffer;
+              CHAINE s }
+| _ as c    { Buffer.add_char chaine_buffer c;
+              chaine lexbuf }
+| eof       { error lexbuf "Chaine non fini" }
+
+and commentline = parse
+  | newline  { next_line_and token lexbuf }
+  | eof      { EOF }
+  | _        { commentline lexbuf }
 
 and comment level = parse 
   | "*}" {
@@ -116,8 +169,3 @@ and comment level = parse
   | eof      { error lexbuf "unterminated comment." }
   | newline  { next_line_and (comment level) lexbuf }
   | _        { comment level lexbuf }
-
-and commentline = parse
-  | newline  { next_line_and token lexbuf }
-  | eof      { EOF }
-  | _        { commentline lexbuf }
