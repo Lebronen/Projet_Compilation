@@ -19,7 +19,7 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG SUPEG EG DEGAL PT REF EXCL
+%nonassoc INFEG SUPEG EG DEGAL PT REF EXCL WHILE
 %left PLUS MOINS
 %left ETOILE SLASH
 
@@ -186,6 +186,7 @@ expression:
 | e = expr_app{ e }
 | e = expr_seq { e }
 | vdef = v_definition PV e = located(expr_app) { Define(vdef, e) }
+
 
 expr_app:
 | e = simple_expr { e }
