@@ -12,7 +12,7 @@
     error "lexing" (lex_join lexbuf.lex_start_p lexbuf.lex_curr_p)
 
   let chaine_buffer =
-    Buffer.create 13
+    Buffer.create 32
 
 }
 
@@ -166,14 +166,11 @@ and commentaire_line = parse
   | eof      { EOF }
   | _        { commentaire_line lexbuf }
 
-and commentaire level = parse 
-  | "*}" {
-    if level = 1 then
-      token lexbuf
-    else
-      commentaire (pred level) lexbuf
-  }
-  | "{*"     { commentaire (succ level) lexbuf }
+and commentaire nbLigne = parse 
+  | "*}"     { if nbLigne = 1 
+               then token lexbuf
+               else commentaire (nbLigne-1) lexbuf }
+  | "{*"     { commentaire (nbLigne+1) lexbuf }
   | eof      { error lexbuf "Commentaire non fini" }
-  | newline  { next_line_and (commentaire level) lexbuf }
-  | _        { commentaire level lexbuf }
+  | newline  { next_line_and (commentaire nbLigne) lexbuf }
+  | _        { commentaire nbLigne lexbuf }
