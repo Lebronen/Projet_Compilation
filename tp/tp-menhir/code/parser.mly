@@ -5,13 +5,11 @@ open AST
 
 %token<int> INT
 %token<string> ID
-%token PLUS MULT SUM VIRGULE LPARENT RPARENT EOF
-
+%token PLUS EOF STAR
 
 %start<AST.exp> phrase
 
-%left PLUS
-%left MULT
+%left PLUS STAR
 
 %%
 
@@ -42,6 +40,15 @@ exp:
     LInt x
   }
 | x=ID
-  {
-    Id x
-  }
+{
+  Id x
+}
+| e1=exp PLUS e2=exp
+{
+  Add (e1, e2)
+}
+
+| e1=exp STAR e2=exp
+{
+  Mul (e1, e2)
+}

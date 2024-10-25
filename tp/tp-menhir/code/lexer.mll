@@ -14,10 +14,7 @@ rule token = parse
 | "sum"           { SUM }
 | identifier as s { ID s }
 | "+"             { PLUS }
-| "*"             { MULT }
-| "("             { LPARENT }
-| ")"             { RPARENT }
-| ","             { VIRGULE }
+| "*"             { STAR }
 | _ as c {
   failwith (Printf.sprintf "Invalid character: %c\n" c)
 }
