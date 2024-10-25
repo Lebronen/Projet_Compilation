@@ -19,7 +19,7 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG INF SUP SUPEG EG DEGAL DP PT REF EXCL
+%nonassoc INFEG SUPEG EG DEGAL DP PT REF EXCL
 %right FLECHE
 %left PLUS MOINS
 %left ETOILE SLASH
@@ -53,57 +53,57 @@ type_var:
   |c=CHAR {LChar c}
 
 definition:
-  TYPE t=typedef { t }
+  TYPE t=type_def { t }
   | EXTERN v=located(var_id) DP ts=located(type_scheme) { DeclareExtern (v, ts) }
-  | v=v_definition { DefineValue v } 
+  | v=v_definition { DefineValue v }
+
+type_def:
+  tc=located(type_con) { DefineType (tc, [], Abstract) }
+  | tc=located(type_con) EGAL td=t_definition { DefineType (tc, [], td) }
+  | tc=located(type_con) tl=type_var_list { DefineType (tc, tl, Abstract) }
+  | tc=located(type_con) tl=type_var_list EGAL td=t_definition { DefineType (tc, tl, td) }
+
+type_var_list:
+  INF tv=located(type_var) SUP { [tv] }
+  |INF tv=located(type_var) VIRGULE tl=separated_list(VIRGULE, located(type_var)) SUP {[tv]@tl} 
 
 t_definition:
   st=sum_type { st }
   | l=label_list { l }
 
 sum_type:
-  TUBE cl = constr_list TUBE l=separated_list(TUBE, constr_list) { DefineSumType ([cl] @ l) }
-  | cl=constr_list TUBE l=separated_list(TUBE, constr_list) { DefineSumType ([cl] @ l) }
-  | cl=constr_list { DefineSumType [cl] }
+  TUBE cl = constr_id_list TUBE l=separated_list(TUBE, constr_id_list) { DefineSumType ([cl] @ l) }
+  | cl=constr_id_list TUBE l=separated_list(TUBE, constr_id_list) { DefineSumType ([cl] @ l) }
+  | cl=constr_id_list { DefineSumType [cl] }
 
-constr_list:
+constr_id_list:
   c=located(constr_id) { (c, []) }
   | c=located(constr_id) tl=type_list { c, tl }
 
 label_list:
-  |ACCD lt=label_type { DefineRecordType ([lt]) }
-  |ACCD lt=label_type VIRGULE l=separated_list(VIRGULE, label_type) { DefineRecordType ([lt] @ l) }
+  |ACCD lt=label_def { DefineRecordType ([lt]) }
+  |ACCD lt=label_def VIRGULE l=separated_list(VIRGULE, label_def) { DefineRecordType ([lt] @ l) }
   
-label_type:
+label_def:
   lb=located(label_id) DP t=located(hopix_type) { (lb, t) }
 
 v_definition:
-  LET v=located(var_id) ts=option(is_ts) EGAL e=located(expression) { SimpleValue (v, ts, e) }
+  LET v=located(var_id) ts=option(type_scheme_list) EGAL e=located(expression) { SimpleValue (v, ts, e) }
   | FUN fd = fundef fdl = fundef_list { RecFunctions (fd :: fdl) }
 
 fundef:
-  ts=option(is_ts) v=located(var_id) p=located(pattern) EGAL e=located(expression) { (v, ts, FunctionDefinition(p, e)) }
+  ts=option(type_scheme_list) v=located(var_id) p=located(pattern) EGAL e=located(expression) { (v, ts, FunctionDefinition(p, e)) }
+
+type_scheme_list:
+  DP ts=located(type_scheme) { ts }
 
 fundef_list:
   AND fd = fundef fdl = fundef_list { fd :: fdl}
   | { [] }
 
-typedef:
-  tc=located(type_con) { DefineType (tc, [], Abstract) }
-  | tc=located(type_con) EGAL td=t_definition { DefineType (tc, [], td) }
-  | tc=located(type_con) tl=tv_list { DefineType (tc, tl, Abstract) }
-  | tc=located(type_con) tl=tv_list EGAL td=t_definition { DefineType (tc, tl, td) }
-
-tv_list:
-  INF tv=located(type_var) SUP { [tv] }
-  |INF tv=located(type_var) VIRGULE tl=separated_list(VIRGULE, located(type_var)) SUP {[tv]@tl}
-
 type_list:
   PARG t=located(hopix_type) PARD { [t] }
   |PARG t=located(hopix_type) VIRGULE tl=separated_list(VIRGULE, located(hopix_type)) PARD {[t]@tl}
-
-is_ts:
-  DP ts=located(type_scheme) { ts }
 
 type_constr:
   tc=type_con { TyCon (tc, []) }
@@ -111,23 +111,17 @@ type_constr:
   | tc=type_con INF t=located(hopix_type) VIRGULE lt=separated_list(VIRGULE, located(hopix_type)) SUP { TyCon (tc, [t] @ lt) }
 
 hopix_type:
-  PARG t=hopix_type PARD { t }
-  | tv=type_var { TyVar tv }
+  tc=type_constr { tc }
   | t1=located(hopix_type) FLECHE t2=located(hopix_type) { TyArrow (t1, t2) }
   | t1=located(hopix_type) ETOILE t2=located(hopix_type) { TyTuple ([t1] @ [t2]) }
   | t1=located(hopix_type) ETOILE t2=located(hopix_type) ETOILE lt=separated_nonempty_list(ETOILE, located(hopix_type)) { TyTuple ([t1] @ [t2] @ lt) }
-  | tc=type_constr { tc }
-
+  | tv=type_var { TyVar tv }
+  | PARG t=hopix_type PARD { t }
 
 type_scheme:
   t=located(hopix_type) { ForallTy ([], t) }
   | CRG tv=located(type_var) CRD t=located(hopix_type) { ForallTy ([tv], t) }
   | CRG tv=located(type_var) VIRGULE lt=separated_nonempty_list(VIRGULE, located(type_var)) CRD t=located(hopix_type) { ForallTy ([tv] @ lt, t) }
-
-p_uplets:
-  PARG PARD { PTuple [] }
-  | PARG p=located(pattern) PARD { PTuple ([p]) }
-  | PARG p=located(pattern) VIRGULE lp=separated_nonempty_list(VIRGULE, located(pattern)) PARD { PTuple ([p] @ lp) }
 
 et_val:
   cid=located(constr_id) lt=option(type_list) { PTaggedValue (cid, lt, []) }
@@ -157,6 +151,11 @@ pattern_esp:
 pattern_esp_list:
   | ap=located(simple_pattern) { [ap] }
   | ap=located(simple_pattern) ESP ep=pattern_esp_list { ap :: ep }
+
+p_uplets:
+  PARG PARD { PTuple [] }
+  | PARG p=located(pattern) PARD { PTuple ([p]) }
+  | PARG p=located(pattern) VIRGULE lp=separated_nonempty_list(VIRGULE, located(pattern)) PARD { PTuple ([p] @ lp) }
 
 simple_pattern:
   v=located(var_id) { PVariable v }
