@@ -20,7 +20,6 @@
 %left LOR
 %left LAND
 %nonassoc INFEG SUPEG EG DEGAL PT REF EXCL
-%right FLECHE
 %left PLUS MOINS
 %left ETOILE SLASH
 
