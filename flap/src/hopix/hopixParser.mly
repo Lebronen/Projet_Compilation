@@ -19,7 +19,7 @@
 %right PV
 %left LOR
 %left LAND
-%nonassoc INFEG  INF SUP SUPEG EG EGAL DP PT REF EXCL 
+%nonassoc INFEG  INF SUP SUPEG EG EGAL DP PT REF EXCL
 %right FLECHE
 %left PLUS MOINS
 %left MUL SLASH
