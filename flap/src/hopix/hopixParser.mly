@@ -105,18 +105,23 @@ type_list:
   PARG t=located(hopix_type) PARD { [t] }
   |PARG t=located(hopix_type) VIRGULE tl=separated_list(VIRGULE, located(hopix_type)) PARD {[t]@tl}
 
-type_constr:
-  tc=type_con { TyCon (tc, []) }
-  | tc=type_con INF t=located(hopix_type) SUP { TyCon (tc, [t]) }
-  | tc=type_con INF t=located(hopix_type) VIRGULE lt=separated_list(VIRGULE, located(hopix_type)) SUP { TyCon (tc, [t] @ lt) }
-
 hopix_type:
-  tc=type_constr { tc }
-  | t1=located(hopix_type) FLECHE t2=located(hopix_type) { TyArrow (t1, t2) }
-  | t1=located(hopix_type) ETOILE t2=located(hopix_type) { TyTuple ([t1] @ [t2]) }
-  | t1=located(hopix_type) ETOILE t2=located(hopix_type) ETOILE lt=separated_nonempty_list(ETOILE, located(hopix_type)) { TyTuple ([t1] @ [t2] @ lt) }
-  | tv=type_var { TyVar tv }
-  | PARG t=hopix_type PARD { t }
+  st = located(simple_type) FLECHE dt = located(hopix_type){ TyArrow (st, dt) }
+  | tt = tuple_type { tt }
+
+tuple_type:
+  st = located(simple_type) ETOILE at2 = located(simple_type) tl = tuple_list { TyTuple (st :: at2 :: tl) }
+  | st = simple_type { st }
+
+tuple_list:
+  ETOILE st = located(simple_type) tl = tuple_list { st :: tl }
+  | { [] }
+
+simple_type:
+  tc = type_con INF l = separated_nonempty_list(VIRGULE, located(hopix_type)) SUP { TyCon (tc, l) }
+  | tc = type_con { TyCon (tc, []) }
+  | tv = type_var { TyVar tv }
+  | PARG dt = hopix_type PARD { dt }
 
 type_scheme:
   t=located(hopix_type) { ForallTy ([], t) }
