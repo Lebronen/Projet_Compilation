@@ -42,9 +42,9 @@ rule token = parse
   (** Layout *)
   | newline         { next_line_and token lexbuf }
   | blank+          { token lexbuf }
-  | "{*"            { comment 1 lexbuf           }
-  | "**"            { commentline lexbuf         }
-
+  | "{*"            { commentaire 1 lexbuf           }
+  | "**"            { commentaire_line lexbuf         }
+  (* Mots clés *)
   | "do"            { DO }
   | "if"            { IF }
   | "to"            { TO }
@@ -62,7 +62,7 @@ rule token = parse
   | "while"         { WHILE }
   | "match"         { MATCH }
   | "extern"        { EXTERN }  
-
+  (* Ponctuations et symboles *)
   | ";"             { PV }
   | "="             { EGAL }
   | ":="            { DEGAL}
@@ -96,11 +96,13 @@ rule token = parse
   (* | "=>?"           { DRARROW } *)
   (* | "=>"            { DRARROW } *)
 
+  (* Identifiants *)
   | id_maj  as id   { CID id }
   | id_min as id    { IDMIN id }
   | id_infixe as id { TV id }
   | int as d        { INT (Int64.of_string d) }
-  
+
+  (* Charactères *)
   | "'\\"(atom_code as nb)  "'"
                     { CHAR (char_of_int (int_of_string nb))}
   | "'\\" echap_char "'" as bs_char 
@@ -123,6 +125,8 @@ rule token = parse
   | '\'' (printable as c) '\''
                     { if (Char.code c >= 32) then CHAR c 
                       else error lexbuf "Char pas affichable" }
+                      
+  (* Chaine de caractères *)
   | '"'             { chaine lexbuf }
   | eof             { EOF }
 
@@ -131,7 +135,7 @@ rule token = parse
 
 and chaine = parse
 | "\\" ( echap_char as esc) 
-             { let c = match esc with
+              { let c = match esc with
                   | 'n' -> '\n'
                   | 't' -> '\t'
                   | 'b' -> '\b'
@@ -144,12 +148,11 @@ and chaine = parse
                 Buffer.add_char chaine_buffer c;
                 chaine lexbuf }
 |"\\" (diff_base as nb ) 
-                    { let c = int_of_string(nb) in
-                      if c >= 0 && c <= 255 
-                      then Buffer.add_char chaine_buffer (char_of_int c)
-                      else error lexbuf "Mauvaise formation bin ou hexa";
-                      chaine lexbuf;
-                    }
+              { let c = int_of_string(nb) in
+                if c >= 0 && c <= 255 
+                then Buffer.add_char chaine_buffer (char_of_int c)
+                else error lexbuf "Mauvaise formation bin ou hexa";
+                chaine lexbuf; }
 
 | '"'       { let s = Buffer.contents chaine_buffer in
               Buffer.clear chaine_buffer;
@@ -158,19 +161,19 @@ and chaine = parse
               chaine lexbuf }
 | eof       { error lexbuf "Chaine non fini" }
 
-and commentline = parse
+and commentaire_line = parse
   | newline  { next_line_and token lexbuf }
   | eof      { EOF }
-  | _        { commentline lexbuf }
+  | _        { commentaire_line lexbuf }
 
-and comment level = parse 
+and commentaire level = parse 
   | "*}" {
     if level = 1 then
       token lexbuf
     else
-      comment (pred level) lexbuf
+      commentaire (pred level) lexbuf
   }
-  | "{*"     { comment (succ level) lexbuf }
+  | "{*"     { commentaire (succ level) lexbuf }
   | eof      { error lexbuf "Commentaire non fini" }
-  | newline  { next_line_and (comment level) lexbuf }
-  | _        { comment level lexbuf }
+  | newline  { next_line_and (commentaire level) lexbuf }
+  | _        { commentaire level lexbuf }
