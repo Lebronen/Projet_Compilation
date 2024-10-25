@@ -22,13 +22,13 @@ let blank   = [' ' '\009' '\012']
 
 let digit = ['0'-'9']
 
-let id_min = ['a'-'z']['A'-'Z' 'a'-'z' '0'-'9']*
+let id_min = ['a'-'z']['A'-'Z' 'a'-'z' '0'-'9' '_']*
 
-let id_maj = ['A'-'Z']['A'-'Z' 'a'-'z' '0'-'9']*
+let id_maj = ['A'-'Z']['A'-'Z' 'a'-'z' '0'-'9' '_']*
 
 let id_infixe = "`"id_min
 
-let int = '-'?['0'-'9'] | "0x"['0'-'9' 'a'-'f' 'A'-'F']+| "0b"['0'-'1']+| "0o"['0'-'7']+
+let int = '-'?['0'-'9']|"0x"['0'-'9' 'a'-'f' 'A'-'F']+|"0b"['0'-'1']+|"0o"['0'-'7']+
 
 let diff_base = ("0x"['0'-'9' 'a'-'f' 'A'-'F']['0'-'9' 'a'-'f' 'A'-'F']) |("0b"['0'-'1']+) 
 
@@ -36,7 +36,7 @@ let atom_code = ("2"['0'-'4']['0'-'9'] | "25"['0'-'5'] | ['0'-'1']['0'-'9']['0'-
 
 let echap_char = ( 't' | 'n' | 'r' | 'b' | '\\' | '\'' )
 
-let printable = [' '-'~'] # '\''
+let printable = ['!'-'~'] # '\''
 
 rule token = parse
   (** Layout *)
@@ -61,36 +61,7 @@ rule token = parse
   | "until"         { UNTIL }
   | "while"         { WHILE }
   | "match"         { MATCH }
-  | "extern"        { EXTERN }
-
-  | id_infixe as id { TV id }
-  | id_maj  as id   { CID id }
-  | id_min as id    { IDMIN id }
-  | int as d        { INT (Int64.of_string d) }
-  
-  | "\\"(atom_code as nb)  
-                    { CHAR (char_of_int (int_of_string nb))}
-  | "'\\" echap_char "'" as bs_char 
-                    { let c = match bs_char with
-                        | "'\\t'" -> '\t'
-                        | "'\\n'" -> '\n'
-                        | "'\\r'" -> '\r'
-                        | "'\\b'" -> '\b'
-                        | "'\\\\'" -> '\\'
-                        | "'\\''" -> '\''
-                        | _ -> error lexbuf "Mauvaise sequence d'echappemetn"
-                      in CHAR c 
-                    }
-  | "\\" (diff_base as nb )"'" 
-                    { let c = int_of_string(nb) in
-                      if c >= 0 && c <= 255 
-                      then CHAR(char_of_int c)
-                      else error lexbuf "Mauvaise formation bin ou hexa"
-                    }
-  | '\'' (printable as c) '\''
-                    { if (Char.code c >= 32) then CHAR c 
-                      else error lexbuf "Char pas affichable" }
-  
+  | "extern"        { EXTERN }  
 
   | ";"             { PV }
   | "="             { EGAL }
@@ -124,6 +95,34 @@ rule token = parse
   | "_"             { US }
   (* | "=>?"           { DRARROW } *)
   (* | "=>"            { DRARROW } *)
+
+  | id_maj  as id   { CID id }
+  | id_min as id    { IDMIN id }
+  | id_infixe as id { TV id }
+  | int as d        { INT (Int64.of_string d) }
+  
+  | "'\\"(atom_code as nb)  "'"
+                    { CHAR (char_of_int (int_of_string nb))}
+  | "'\\" echap_char "'" as bs_char 
+                    { let c = match bs_char with
+                        | "'\\t'" -> '\t'
+                        | "'\\n'" -> '\n'
+                        | "'\\r'" -> '\r'
+                        | "'\\b'" -> '\b'
+                        | "'\\\\'" -> '\\'
+                        | "'\\''" -> '\''
+                        | _ -> error lexbuf "Mauvaise sequence d'echappemetn"
+                      in CHAR c 
+                    }
+  | "'\\" (diff_base as nb )"'" 
+                    { let c = int_of_string(nb) in
+                      if c >= 0 && c <= 255 
+                      then CHAR(char_of_int c)
+                      else error lexbuf "Mauvaise formation bin ou hexa"
+                    }
+  | '\'' (printable as c) '\''
+                    { if (Char.code c >= 32) then CHAR c 
+                      else error lexbuf "Char pas affichable" }
   | '"'             { chaine lexbuf }
   | eof             { EOF }
 
@@ -144,6 +143,13 @@ and chaine = parse
                 in
                 Buffer.add_char chaine_buffer c;
                 chaine lexbuf }
+|"\\" (diff_base as nb ) 
+                    { let c = int_of_string(nb) in
+                      if c >= 0 && c <= 255 
+                      then Buffer.add_char chaine_buffer (char_of_int c)
+                      else error lexbuf "Mauvaise formation bin ou hexa";
+                      chaine lexbuf;
+                    }
 
 | '"'       { let s = Buffer.contents chaine_buffer in
               Buffer.clear chaine_buffer;
@@ -165,6 +171,6 @@ and comment level = parse
       comment (pred level) lexbuf
   }
   | "{*"     { comment (succ level) lexbuf }
-  | eof      { error lexbuf "unterminated comment." }
+  | eof      { error lexbuf "Commentaire non fini" }
   | newline  { next_line_and (comment level) lexbuf }
   | _        { comment level lexbuf }
