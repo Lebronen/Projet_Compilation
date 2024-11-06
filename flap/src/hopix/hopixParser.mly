@@ -194,7 +194,7 @@ expr_app:
 | exp1 = located(expr_app) b = located(binop) exp2 = located(expr_app) { let exp3 = Apply(b, exp1) in Apply((Position.unknown_pos exp3), exp2) }
 | e = located(expr_app) PT l = located(label_id) opt = option(delimited(INF, separated_list(VIRGULE, located(hopix_type)), SUP)) { Field(e, l, opt) }
 | e1=located(expr_app) DEGAL e2=located(expr_app) { Assign (e1, e2) }
-| exp1 = located(expr_app) exp2 = located(expr_app) { Apply(exp1, exp2) }
+| exp1 = located(expr_app) exp2 = located(simple_expr) { Apply(exp1, exp2) }
 
 expr_with_par:
 |e = expression { e }
