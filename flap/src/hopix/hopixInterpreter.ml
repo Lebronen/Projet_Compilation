@@ -330,8 +330,30 @@ and expression' environment memory e =
 
    and E = [runtime.environment], M = [runtime.memory].
 *)
-and expression _ environment memory =
-failwith "Students! This is your job!"
+and expression _ environment memory = function
+  |Literal l -> interpret_literal (l.value)
+  |Variable (id, _) -> interpret_variable id environment
+  |Tagged (constr, _, elist) ->  VTagged (constr.value, (interpret_tag elist memory environment))
+  |Tuple elist -> interpret_tuple elist environment memory
+  |_ -> failwith "reste"
+
+
+and interpret_literal l = 
+  match l with
+    |LInt x -> VInt x
+    |LChar c -> VChar c
+    |LString s -> VString s
+
+and interpret_variable id environment = 
+    Environment.lookup id.position id.value environment
+
+and interpret_tag elist memory environment = 
+  List.map (fun e -> expression' environment memory e) elist
+
+and interpret_tuple t environment memory =
+  match t with
+    |[] -> VUnit
+    |_ -> VTuple (interpret_tag t memory environment)
 
 (** This function returns the difference between two runtimes. *)
 and extract_observable runtime runtime' =
