@@ -1,1 +1,1 @@
-src/hopixParser.pp.mli: HopixAST Lexing MenhirLib
+src/hopixParser.pp.mli: HopixAST Int64 Lexing MenhirLib

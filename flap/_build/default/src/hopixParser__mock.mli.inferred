@@ -1,4 +1,206 @@
-type token = EOF
+type token =
+    WHILE
+  | VIRGULE
+  | US
+  | UNTIL
+  | TYPE
+  | TV of string
+  | TUBE
+  | TO
+  | THEN
+  | SUPEG
+  | SUP
+  | SLASH
+  | REF
+  | PV
+  | PT
+  | PLUS
+  | PARG
+  | PARD
+  | MOINS
+  | MATCH
+  | LT
+  | LOR
+  | LET
+  | LAND
+  | INT of int64
+  | INFEG
+  | INF
+  | IF
+  | IDMIN of string
+  | GT
+  | FUN
+  | FROM
+  | FOR
+  | FLECHE
+  | EXTERN
+  | EXCL
+  | ETOILE
+  | ESP
+  | EOF
+  | ELSE
+  | EGAL
+  | EG
+  | DP
+  | DO
+  | DEGAL
+  | CRG
+  | CRD
+  | CID of string
+  | CHAR of char
+  | CHAINE of string
+  | BS
+  | AND
+  | ACCG
+  | ACCD
 val menhir_begin_marker : int
+val xv_var_id : HopixAST.identifier
+val xv_v_definition : HopixAST.value_definition
+val xv_type_var_list : HopixAST.type_variable Position.located list
+val xv_type_var : HopixAST.type_variable
+val xv_type_scheme_list : HopixAST.type_scheme Position.located
+val xv_type_scheme : HopixAST.type_scheme
+val xv_type_list : HopixAST.ty Position.located list
+val xv_type_def : HopixAST.definition
+val xv_type_con : HopixAST.type_constructor
+val xv_tuple_type : HopixAST.ty
+val xv_tuple_list : HopixAST.ty Position.located list
+val xv_t_definition : HopixAST.type_definition
+val xv_sum_type : HopixAST.type_definition
+val xv_simple_type : HopixAST.ty
+val xv_simple_pattern : HopixAST.pattern
+val xv_simple_expr : HopixAST.expression
+val xv_separated_nonempty_list_VIRGULE_p_label_list_ :
+  (HopixAST.label Position.located * HopixAST.pattern Position.located) list
+val xv_separated_nonempty_list_VIRGULE_located_type_var__ :
+  HopixAST.type_variable Position.located list
+val xv_separated_nonempty_list_VIRGULE_located_pattern__ :
+  HopixAST.pattern Position.located list
+val xv_separated_nonempty_list_VIRGULE_located_hopix_type__ :
+  HopixAST.ty Position.located list
+val xv_separated_nonempty_list_VIRGULE_located_expression__ :
+  HopixAST.expression Position.located list
+val xv_separated_nonempty_list_VIRGULE_label_def_ :
+  (HopixAST.label Position.located * HopixAST.ty Position.located) list
+val xv_separated_nonempty_list_VIRGULE_expr_record_ :
+  (HopixAST.label Position.located * HopixAST.expression Position.located)
+  list
+val xv_separated_nonempty_list_TUBE_located_branch__ :
+  HopixAST.branch Position.located list
+val xv_separated_nonempty_list_TUBE_constr_id_list_ :
+  (HopixAST.constructor Position.located * HopixAST.ty Position.located list)
+  list
+val xv_separated_list_VIRGULE_p_label_list_ :
+  (HopixAST.label Position.located * HopixAST.pattern Position.located) list
+val xv_separated_list_VIRGULE_located_type_var__ :
+  HopixAST.type_variable Position.located list
+val xv_separated_list_VIRGULE_located_pattern__ :
+  HopixAST.pattern Position.located list
+val xv_separated_list_VIRGULE_located_hopix_type__ :
+  HopixAST.ty Position.located list
+val xv_separated_list_VIRGULE_located_expression__ :
+  HopixAST.expression Position.located list
+val xv_separated_list_VIRGULE_label_def_ :
+  (HopixAST.label Position.located * HopixAST.ty Position.located) list
+val xv_separated_list_TUBE_located_branch__ :
+  HopixAST.branch Position.located list
+val xv_separated_list_TUBE_constr_id_list_ :
+  (HopixAST.constructor Position.located * HopixAST.ty Position.located list)
+  list
+val xv_rect :
+  (HopixAST.label Position.located * HopixAST.pattern Position.located) list
+val xv_record_type : HopixAST.pattern
 val xv_program : HopixAST.t
+val xv_pattern_pipe_list : HopixAST.pattern Position.located list
+val xv_pattern_pipe : HopixAST.pattern
+val xv_pattern_esp_list : HopixAST.pattern Position.located list
+val xv_pattern_esp : HopixAST.pattern
+val xv_pattern : HopixAST.pattern
+val xv_p_uplets : HopixAST.pattern
+val xv_p_label_list :
+  HopixAST.label Position.located * HopixAST.pattern Position.located
+val xv_option_type_scheme_list_ :
+  HopixAST.type_scheme Position.located option
+val xv_option_type_list_ : HopixAST.ty Position.located list option
+val xv_option_else_aux_ : HopixAST.expression Position.located option
+val xv_option_delimited_PARG_separated_list_VIRGULE_located_expression___PARD__ :
+  HopixAST.expression Position.located list option
+val xv_option_delimited_INF_separated_list_VIRGULE_located_hopix_type___SUP__ :
+  HopixAST.ty Position.located list option
+val xv_option_TUBE_ : unit option
+val xv_nonempty_list_expr_tuple_rec_ :
+  HopixAST.expression Position.located list
+val xv_nonempty_list_expr_seq_rec_ :
+  HopixAST.expression Position.located list
+val xv_loption_separated_nonempty_list_VIRGULE_p_label_list__ :
+  (HopixAST.label Position.located * HopixAST.pattern Position.located) list
+val xv_loption_separated_nonempty_list_VIRGULE_located_type_var___ :
+  HopixAST.type_variable Position.located list
+val xv_loption_separated_nonempty_list_VIRGULE_located_pattern___ :
+  HopixAST.pattern Position.located list
+val xv_loption_separated_nonempty_list_VIRGULE_located_hopix_type___ :
+  HopixAST.ty Position.located list
+val xv_loption_separated_nonempty_list_VIRGULE_located_expression___ :
+  HopixAST.expression Position.located list
+val xv_loption_separated_nonempty_list_VIRGULE_label_def__ :
+  (HopixAST.label Position.located * HopixAST.ty Position.located) list
+val xv_loption_separated_nonempty_list_TUBE_located_branch___ :
+  HopixAST.branch Position.located list
+val xv_loption_separated_nonempty_list_TUBE_constr_id_list__ :
+  (HopixAST.constructor Position.located * HopixAST.ty Position.located list)
+  list
+val xv_located_var_id_ : HopixAST.identifier Position.located
+val xv_located_type_var_ : HopixAST.type_variable Position.located
+val xv_located_type_scheme_ : HopixAST.type_scheme Position.located
+val xv_located_type_con_ : HopixAST.type_constructor Position.located
+val xv_located_simple_type_ : HopixAST.ty Position.located
+val xv_located_simple_pattern_ : HopixAST.pattern Position.located
+val xv_located_simple_expr_ : HopixAST.expression Position.located
+val xv_located_pattern_ : HopixAST.pattern Position.located
+val xv_located_literal_ : HopixAST.literal Position.located
+val xv_located_label_id_ : HopixAST.label Position.located
+val xv_located_hopix_type_ : HopixAST.ty Position.located
+val xv_located_expression_ : HopixAST.expression Position.located
+val xv_located_expr_app_ : HopixAST.expression Position.located
+val xv_located_definition_ : HopixAST.definition Position.located
+val xv_located_constr_id_ : HopixAST.constructor Position.located
+val xv_located_branch_ : HopixAST.branch Position.located
+val xv_located_binope_ : HopixAST.identifier Position.located
+val xv_located_binop_ : HopixAST.expression Position.located
+val xv_located_big_literal_ : HopixAST.literal Position.located
+val xv_literal : HopixAST.literal
+val xv_list_located_definition__ : HopixAST.t
+val xv_label_list : HopixAST.type_definition
+val xv_label_id : HopixAST.label
+val xv_label_def :
+  HopixAST.label Position.located * HopixAST.ty Position.located
+val xv_hopix_type : HopixAST.ty
+val xv_fundef_list :
+  HopixAST.function_definition HopixAST.polymorphic_definition list
+val xv_fundef : HopixAST.function_definition HopixAST.polymorphic_definition
+val xv_expression : HopixAST.expression
+val xv_expr_with_par : HopixAST.expression
+val xv_expr_tuple_rec : HopixAST.expression Position.located
+val xv_expr_tupl : HopixAST.expression
+val xv_expr_seq_rec : HopixAST.expression Position.located
+val xv_expr_seq : HopixAST.expression
+val xv_expr_record :
+  HopixAST.label Position.located * HopixAST.expression Position.located
+val xv_expr_app : HopixAST.expression
+val xv_expr_ano_fun : HopixAST.function_definition
+val xv_et_val : HopixAST.pattern
+val xv_else_aux : HopixAST.expression Position.located
+val xv_delimited_PARG_separated_list_VIRGULE_located_expression___PARD_ :
+  HopixAST.expression Position.located list
+val xv_delimited_INF_separated_list_VIRGULE_located_hopix_type___SUP_ :
+  HopixAST.ty Position.located list
+val xv_definition : HopixAST.definition
+val xv_constr_id_list :
+  HopixAST.constructor Position.located * HopixAST.ty Position.located list
+val xv_constr_id : HopixAST.constructor
+val xv_branches : HopixAST.branch Position.located list
+val xv_branch : HopixAST.branch
+val xv_binope : HopixAST.identifier
+val xv_binop : HopixAST.expression
+val xv_big_literal : HopixAST.literal
 val menhir_end_marker : int

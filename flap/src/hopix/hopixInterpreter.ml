@@ -335,6 +335,12 @@ and expression _ environment memory = function
   |Variable (id, _) -> interpret_variable id environment
   |Tagged (constr, _, elist) ->  VTagged (constr.value, (interpret_tag elist memory environment))
   |Tuple elist -> interpret_tuple elist environment memory
+  |Record (lelist, _) ->  VRecord (interpret_record lelist environment memory)
+  |Field (e, l, _) -> interpret_field e l environment memory
+  |Sequence elist -> let l = (interpret_sequence elist environment memory) in
+  List.fold_left (fun _ x -> x) (List.hd l) l
+  (* Define (vdef, e) -> interpret_define vdef e environment memory *)
+  |Apply (ef, ea) -> interpret_apply ef ea environment memory
   |_ -> failwith "reste"
 
 
@@ -354,12 +360,41 @@ and interpret_tuple t environment memory =
   match t with
     |[] -> VUnit
     |_ -> VTuple (interpret_tag t memory environment)
+  
+and interpret_record lelist environment memory =
+  List.map (fun le -> ((fst le).value, expression' environment memory (snd le))) lelist
+
+and interpret_label l = 
+  match l with
+  |LId s -> s
+
+and interpret_field e l environment memory =
+  match (expression' environment memory e) with
+    |VRecord lelist -> let fe =  (List.find (fun le -> String.equal (interpret_label (l.value)) (interpret_label (fst le))) lelist) in (snd fe)
+    |_ -> failwith "cette expression doit être de type record"
+
+and interpret_sequence elist environment memory =
+  List.map (expression' environment memory) elist
+
+and interpret_apply ef ea environment memory =
+  let vf = expression' environment memory ef in
+  let va = expression' environment memory ea in
+  match vf with
+  |VPrimitive (_, f) -> f memory va
+  |VClosure (env2, p, e) ->
+    (
+    match evaluate_pattern env2 p.value va with
+    | Some env3 -> expression' env3 memory e
+    | None -> failwith "expected a pattern in the function"
+  )
+  | _ -> failwith "expected a function in the left element of an apply"
+
 
 (** This function returns the difference between two runtimes. *)
 and extract_observable runtime runtime' =
   let rec substract new_environment env env' =
     if env == env' then new_environment
-    else
+    else 
       match Environment.last env' with
         | None -> assert false (* Absurd. *)
         | Some (x, v, env') ->

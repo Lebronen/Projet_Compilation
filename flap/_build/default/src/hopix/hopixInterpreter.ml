@@ -318,8 +318,43 @@ let rec evaluate runtime ast =
                         E, M ⊢ dv ⇒ E', M'
 
 *)
-and definition runtime d =
-failwith "Students! This is your job!"
+and definition runtime d = match d.value with
+  | DefineValue vd -> value_definition runtime.environment runtime.memory vd
+  | _ -> runtime (* we ignore types *)
+
+and value_definition environment memory = function
+  | SimpleValue (id, _, e) ->
+    let v = expression' environment memory e in
+    { memory = memory; environment = bind_id environment id v }
+  | RecFunctions fd_list ->
+    let env' = rec_functions environment fd_list in
+    { memory = memory; environment = env' }
+
+and rec_functions environment fd_list =
+  (* we bind each id of the mutualy recursive functions to a VUnit in the same environment *)
+  let environment = List.fold_left (
+      fun env (id, _, _) ->
+        (bind_id env id VUnit)
+    ) environment fd_list
+  in
+  (* evaluate each FunctionDefinition into their VClosure and associate them to their respective id *)
+  let vclosure_list = List.map (
+      fun (id, _, FunctionDefinition(p, e)) ->
+        (id, VClosure (environment, p, e))
+    ) fd_list
+  in
+  (* finally the modified environment is updated with the value of each closure *)
+  let rec update_env environment = function
+    | (id, vclosure) :: tl ->
+      Environment.update id.position id.value environment vclosure;
+      update_env environment tl
+    | [] -> environment
+  in
+  update_env environment vclosure_list
+
+(* returns the extended environment after binding the identifier id to the value v *)
+and bind_id env id v =
+  Environment.bind env id.value v
 
 and expression' environment memory e =
   expression (position e) environment memory (value e)
@@ -330,14 +365,57 @@ and expression' environment memory e =
 
    and E = [runtime.environment], M = [runtime.memory].
 *)
-and expression _ environment memory =
-failwith "Students! This is your job!"
+and expression _ environment memory = function
+  |Literal l -> interpret_literal (l.value)
+  |Variable (id, _) -> interpret_variable id environment
+  |Tagged (constr, _, elist) ->  VTagged (constr.value, (interpret_tag elist memory environment))
+  |Tuple elist -> interpret_tuple elist environment memory
+  |Record (lelist, _) ->  VRecord (interpret_record lelist environment memory)
+  |Field (e, l, _) -> interpret_field e l environment memory
+  |Sequence elist -> let l = (interpret_sequence elist environment memory) in
+  List.fold_left (fun _ x -> x) (List.hd l) l
+  (* Define (vdef, e) -> interpret_define vdef e environment memory *)
+  |_ -> failwith "reste"
+
+
+and interpret_literal l = 
+  match l with
+    |LInt x -> VInt x
+    |LChar c -> VChar c
+    |LString s -> VString s
+
+and interpret_variable id environment = 
+    Environment.lookup id.position id.value environment
+
+and interpret_tag elist memory environment = 
+  List.map (fun e -> expression' environment memory e) elist
+
+and interpret_tuple t environment memory =
+  match t with
+    |[] -> VUnit
+    |_ -> VTuple (interpret_tag t memory environment)
+  
+and interpret_record lelist environment memory =
+  List.map (fun le -> ((fst le).value, expression' environment memory (snd le))) lelist
+
+and interpret_label l = 
+  match l with
+  |LId s -> s
+
+and interpret_field e l environment memory =
+  match (expression' environment memory e) with
+    |VRecord lelist -> let fe =  (List.find (fun le -> String.equal (interpret_label (l.value)) (interpret_label (fst le))) lelist) in (snd fe)
+    |_ -> failwith "cette expression doit être de type record"
+
+and interpret_sequence elist environment memory =
+  List.map (expression' environment memory) elist
+
 
 (** This function returns the difference between two runtimes. *)
 and extract_observable runtime runtime' =
   let rec substract new_environment env env' =
     if env == env' then new_environment
-    else
+    else 
       match Environment.last env' with
         | None -> assert false (* Absurd. *)
         | Some (x, v, env') ->
