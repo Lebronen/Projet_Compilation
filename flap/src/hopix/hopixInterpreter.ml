@@ -328,7 +328,20 @@ and value_definition environment memory =
   | SimpleValue (id, _, exp) ->    let val_exp = expression' environment memory exp in 
                                     { memory = memory;
                                     environment = (Environment.bind environment id.value val_exp) }
-  | RecFunctions (fun_def_list) -> failwith "TODO"
+  | RecFunctions (fun_def_list) -> let env' = rec_functions environment fun_def_list in
+                                    { memory = memory; environment = env' }
+
+and rec_functions environment fun_def_list =
+  let closure_bindings =
+    List.map (fun (id, _, FunctionDefinition(p, e)) ->
+      (id, VClosure (environment, p, e))
+    ) fun_def_list
+  in
+  List.fold_left (fun env (id, closure) ->
+    Environment.bind env id.value closure
+  ) environment closure_bindings
+  
+
 
 and expression' environment memory e =
   expression (position e) environment memory (value e)
