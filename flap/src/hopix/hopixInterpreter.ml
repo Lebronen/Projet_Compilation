@@ -353,17 +353,28 @@ and expression' environment memory e =
    and E = [runtime.environment], M = [runtime.memory].
 *)
 and expression _ environment memory = function
-  |Literal l -> interpret_literal (l.value)
-  |Variable (id, _) -> interpret_variable id environment
-  |Tagged (constr, _, elist) ->  VTagged (constr.value, (interpret_tag elist memory environment))
-  |Tuple elist -> interpret_tuple elist environment memory
-  |Record (lelist, _) ->  VRecord (interpret_record lelist environment memory)
-  |Field (e, l, _) -> interpret_field e l environment memory
-  |Sequence elist -> let l = (interpret_sequence elist environment memory) in
-  List.fold_left (fun _ x -> x) (List.hd l) l
-  (* Define (vdef, e) -> interpret_define vdef e environment memory *)
-  |Apply (ef, ea) -> interpret_apply ef ea environment memory
-  |_ -> failwith "reste"
+  | Literal l -> interpret_literal (l.value)
+  | Variable (id, _) -> interpret_variable id environment
+  | Tagged (constr, _, elist) ->  VTagged (constr.value, (interpret_tag elist memory environment))
+  | Tuple elist -> interpret_tuple elist environment memory
+  | Record (lelist, _) ->  VRecord (interpret_record lelist environment memory)
+  | Field (e, l, _) -> interpret_field e l environment memory
+  | Sequence elist -> let l = (interpret_sequence elist environment memory) in
+                      List.fold_left (fun _ x -> x) (List.hd l) l
+  | Define (val_def, exp) -> let new_runtime = value_definition environment memory val_def in
+                             expression' new_runtime.environment new_runtime.memory exp
+  (* | Apply (ef, ea) -> interpret_apply ef ea environment memory *)
+  | Ref (exp) -> let val_ref = expression' environment memory exp in 
+                 VLocation (Memory.allocate memory Mint.one val_ref)
+  | Read exp -> failwith "Read"
+  | TypeAnnotation _ -> VUnit
+  | Assign (exp1, exp2) -> failwith "Assign"
+  | Case (exp, branches) -> failwith "Case"
+  | IfThenElse (exp1, exp2, exp3) -> failwith "IfThenElse"
+  | While (exp1, exp2) -> failwith "While"
+  | For (x, exp1, exp2, exp3) -> failwith "For"
+  | Fun (FunctionDefinition(arg, exp)) -> VClosure (environment, arg, exp)
+  | _ -> VUnit
 
 
 and interpret_literal l = 
@@ -398,6 +409,7 @@ and interpret_field e l environment memory =
 and interpret_sequence elist environment memory =
   List.map (expression' environment memory) elist
 
+(* 
 and interpret_apply ef ea environment memory =
   let vf = expression' environment memory ef in
   let va = expression' environment memory ea in
@@ -409,7 +421,7 @@ and interpret_apply ef ea environment memory =
     | Some env3 -> expression' env3 memory e
     | None -> failwith "expected a pattern in the function"
   )
-  | _ -> failwith "expected a function in the left element of an apply"
+  | _ -> failwith "expected a function in the left element of an apply" *)
 
 
 (** This function returns the difference between two runtimes. *)
