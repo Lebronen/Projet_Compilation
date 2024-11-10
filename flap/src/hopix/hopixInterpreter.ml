@@ -318,8 +318,17 @@ let rec evaluate runtime ast =
                         E, M ⊢ dv ⇒ E', M'
 
 *)
-and definition runtime d =
-failwith "Students! This is your job!"
+and definition runtime d = 
+  match d.value with
+  | DefineValue val_def -> value_definition runtime.environment runtime.memory val_def
+  | _ -> runtime  (* Ignorer les types *)
+
+and value_definition environment memory =  
+  function 
+  | SimpleValue (id, _, exp) ->    let val_exp = expression' environment memory exp in 
+                                    { memory = memory;
+                                    environment = (Environment.bind environment id.value val_exp) }
+  | RecFunctions (fun_def_list) -> failwith "TODO"
 
 and expression' environment memory e =
   expression (position e) environment memory (value e)
