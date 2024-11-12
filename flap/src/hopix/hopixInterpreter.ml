@@ -363,7 +363,7 @@ and expression _ environment memory = function
                       List.fold_left (fun _ x -> x) (List.hd l) l
   | Define (val_def, exp) -> let new_runtime = value_definition environment memory val_def in
                              expression' new_runtime.environment new_runtime.memory exp
-  (* | Apply (ef, ea) -> interpret_apply ef ea environment memory *)
+  | Apply (ef, ea) -> interpret_apply ef ea environment memory
   | Ref (exp) -> let val_ref = expression' environment memory exp in 
                  VLocation (Memory.allocate memory Mint.one val_ref)
   | Read exp -> failwith "Read"
@@ -409,7 +409,6 @@ and interpret_field e l environment memory =
 and interpret_sequence elist environment memory =
   List.map (expression' environment memory) elist
 
-(* 
 and interpret_apply ef ea environment memory =
   let vf = expression' environment memory ef in
   let va = expression' environment memory ea in
@@ -421,8 +420,73 @@ and interpret_apply ef ea environment memory =
     | Some env3 -> expression' env3 memory e
     | None -> failwith "expected a pattern in the function"
   )
-  | _ -> failwith "expected a function in the left element of an apply" *)
+  | _ -> failwith "expected a function"
 
+and evaluate_pattern environment pattern e = 
+  match (pattern, e) with
+  |(PVariable id, _) -> Some (Environment.bind environment id.value e)
+  |(PWildcard, _) -> Some (environment)
+  |(PLiteral l, _) -> match_litteral e l environment
+  |(PTuple plist, VTuple vlist) -> match_tuple environment plist vlist
+  |(PRecord(flist, _), VRecord(vlist)) -> match_record environment flist vlist
+  |(PTaggedValue(cid1, _, plist), VTagged(cid2, v)) -> match_tagged environment cid1 plist cid2 v
+  |(POr plist, _) -> match_or environment plist e
+  |(PAnd plist, _) -> match_and environment plist e
+  |_ -> None
+
+and match_litteral e l environment =
+  match e, l.value with
+  | VInt x1, LInt x2 when x1 = x2 -> Some (environment)
+  | VString s1, LString s2 when s1 = s2 -> Some (environment)
+  | VChar c1, LChar c2 when c1 = c2 -> Some (environment)
+  | _ -> None
+
+and match_tuple environment plist vlist =
+  match (plist, vlist) with
+    |([], []) -> Some environment
+    |(p :: plist', v :: vlist') ->
+      (match evaluate_pattern environment p.value v with
+        |Some updated_env -> match_tuple updated_env plist' vlist'
+        |None -> None)
+    |_ -> None
+
+and match_record environment flist vlist = 
+  match (flist, vlist) with
+  | ([], []) -> Some environment
+  | ((l1, p) :: flist', (l2, v) :: vlist') ->
+    if l1.value = l2 then
+      (match evaluate_pattern environment p.value v with
+      | Some updated_env -> 
+          match_record updated_env flist' vlist'
+      | None -> None)
+    else
+      None
+  | _ -> None
+
+
+and match_tagged environment cid1 plist cid2 v =
+  let pos = cid1.value in
+    match (pos, cid2) with
+      |(KId _, KId _) -> if pos = cid2 then (match_tuple environment plist v) else None
+      |_ -> None
+
+and match_or environment plist e =
+  let rec aux environment = function
+  |[] -> Some environment
+  |p :: plist' ->
+    match evaluate_pattern environment p.value e with
+    |Some environment' -> Some environment'
+    |None -> aux environment plist'
+  in aux environment plist
+
+and match_and environment plist e =
+  let rec aux environment = function
+  |[] -> Some environment
+  |p :: plist' ->
+    match evaluate_pattern environment p.value e with
+    |Some environment' -> Some environment'
+    |None -> aux environment plist'
+  in aux environment plist
 
 (** This function returns the difference between two runtimes. *)
 and extract_observable runtime runtime' =
