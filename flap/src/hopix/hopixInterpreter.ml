@@ -367,7 +367,7 @@ and expression _ environment memory = function
   | Apply (ef, ea) -> interpret_apply ef ea environment memory
   | Ref (exp) -> let val_ref = expression' environment memory exp in 
                  VLocation (Memory.allocate memory Mint.one val_ref)
-  | Read exp -> failwith "Read"
+  | Read exp -> interpret_read environment memory exp
   | TypeAnnotation _ -> VUnit
   | Assign (exp1, exp2) -> interpret_assign environment memory exp1 exp2
   | Case (exp, branches) -> failwith "Case"
@@ -488,13 +488,17 @@ and match_and environment plist e =
     |None -> aux environment plist'
   in aux environment plist
 
+and interpret_read environment memory exp =
+  match value_as_location (expression' environment memory exp) with
+  |Some loc -> Memory.read (Memory.dereference memory loc) Int64.zero
+  |_ -> failwith "L'expression doit etre une location"
+
 and interpret_assign environment memory exp1 exp2 = 
   let val1 = expression' environment memory exp1 in
   let val2 = expression' environment memory exp2 in
   match value_as_location (val1) with
-  |Some loc -> let mem_block = Memory.dereference memory loc in 
-                Memory.write mem_block Int64.zero val2;
-                VUnit
+  |Some loc -> Memory.write (Memory.dereference memory loc) Int64.zero val2;
+               VUnit
   |_ -> failwith "L'expression doit etre une location"
 
 and interpret_if_then_else environment memory exp_if exp_then exp_else =
