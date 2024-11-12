@@ -328,19 +328,20 @@ and value_definition environment memory =
   | SimpleValue (id, _, exp) ->    let val_exp = expression' environment memory exp in 
                                     { memory = memory;
                                     environment = (Environment.bind environment id.value val_exp) }
-  | RecFunctions (fun_def_list) -> let env' = rec_functions environment fun_def_list in
-                                    { memory = memory; environment = env' }
+  | RecFunctions (fun_def_list) -> let new_environment = rec_functions environment fun_def_list in
+                                    { memory = memory; environment = new_environment }
 
 and rec_functions environment fun_def_list =
   let closure_bindings =
-    List.map (fun (id, _, FunctionDefinition(p, e)) ->
-      (id, VClosure (environment, p, e))
+    List.map (fun (id, _, FunctionDefinition(patt, exp)) ->
+      (id, VClosure (environment, patt, exp))
     ) fun_def_list
   in
   List.fold_left (fun env (id, closure) ->
     Environment.bind env id.value closure
   ) environment closure_bindings
   
+
 
 
 and expression' environment memory e =
@@ -358,7 +359,7 @@ and expression _ environment memory = function
   | Tagged (constr, _, elist) ->  VTagged (constr.value, (interpret_tag elist memory environment))
   | Tuple elist -> interpret_tuple elist environment memory
   | Record (lelist, _) ->  VRecord (interpret_record lelist environment memory)
-  | Field (e, l, _) -> interpret_field e l environment memory
+  | Field (exp, l, _) -> interpret_field exp l environment memory
   | Sequence elist -> let l = (interpret_sequence elist environment memory) in
                       List.fold_left (fun _ x -> x) (List.hd l) l
   | Define (val_def, exp) -> let new_runtime = value_definition environment memory val_def in
@@ -368,13 +369,12 @@ and expression _ environment memory = function
                  VLocation (Memory.allocate memory Mint.one val_ref)
   | Read exp -> failwith "Read"
   | TypeAnnotation _ -> VUnit
-  | Assign (exp1, exp2) -> failwith "Assign"
+  | Assign (exp1, exp2) -> interpret_assign environment memory exp1 exp2
   | Case (exp, branches) -> failwith "Case"
-  | IfThenElse (exp1, exp2, exp3) -> failwith "IfThenElse"
+  | IfThenElse (exp_if, exp_then, exp_else) -> interpret_if_then_else environment memory exp_if exp_then exp_else
   | While (exp1, exp2) -> failwith "While"
-  | For (x, exp1, exp2, exp3) -> failwith "For"
+  | For (x, exp_start, exp_end, exp_body) -> interpret_for environment memory x exp_start exp_end exp_body
   | Fun (FunctionDefinition(arg, exp)) -> VClosure (environment, arg, exp)
-  | _ -> VUnit
 
 
 and interpret_literal l = 
@@ -488,6 +488,17 @@ and match_and environment plist e =
     |None -> aux environment plist'
   in aux environment plist
 
+and interpret_assign environment memory exp1 exp2 = 
+  let val1 = expression' environment memory exp1 in
+  let val2 = expression' environment memory exp2 in
+  match value_as_location (val1) with
+  |Some loc -> let mem_block = Memory.dereference memory loc in 
+                Memory.write mem_block Int64.zero val2;
+                VUnit
+  |_ -> failwith "L'expression doit etre une location"
+
+
+    
 (** This function returns the difference between two runtimes. *)
 and extract_observable runtime runtime' =
   let rec substract new_environment env env' =
