@@ -503,7 +503,30 @@ and interpret_if_then_else environment memory exp_if exp_then exp_else =
   else
     expression' environment memory exp_else
 
+and incrementation = function
+  | VInt x -> VInt (Int64.add x (Int64.one))
+  | _ -> assert false
 
+and test_integer_exp environment memory exp = 
+  match value_as_int (expression' environment memory exp) with
+    | Some x -> x
+    | _ -> failwith "L'expression doit etre un Int"
+
+and interpret_for environment memory x exp_start exp_end exp_body =
+  let start_val = VInt (test_integer_exp environment memory exp_end) in
+  let end_val = VInt(test_integer_exp environment memory exp_end) in
+  let rec loop env current_val =
+    if current_val <= end_val then
+      begin
+        ignore(expression' env memory exp_body);
+        let incremented_val = incrementation current_val in
+        Environment.update x.position x.value env incremented_val;
+        loop env incremented_val  
+      end
+    else 
+      VUnit  
+  in
+  loop (Environment.bind environment x.value start_val) start_val
     
 (** This function returns the difference between two runtimes. *)
 and extract_observable runtime runtime' =
