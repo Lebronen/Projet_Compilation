@@ -497,6 +497,12 @@ and interpret_assign environment memory exp1 exp2 =
                 VUnit
   |_ -> failwith "L'expression doit etre une location"
 
+and interpret_if_then_else environment memory exp_if exp_then exp_else =
+  if (value_as_bool (expression' environment memory exp_if)) then 
+    expression' environment memory exp_then
+  else
+    expression' environment memory exp_else
+
 
     
 (** This function returns the difference between two runtimes. *)
