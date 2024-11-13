@@ -517,7 +517,7 @@ and test_integer_exp environment memory exp =
     | _ -> failwith "L'expression doit etre un Int"
 
 and interpret_for environment memory x exp_start exp_end exp_body =
-  let start_val = VInt (test_integer_exp environment memory exp_end) in
+  let start_val = VInt (test_integer_exp environment memory exp_start) in
   let end_val = VInt(test_integer_exp environment memory exp_end) in
   let rec loop env current_val =
     if current_val <= end_val then
@@ -531,7 +531,7 @@ and interpret_for environment memory x exp_start exp_end exp_body =
       VUnit  
   in
   loop (Environment.bind environment x.value start_val) start_val
-    
+  
 (** This function returns the difference between two runtimes. *)
 and extract_observable runtime runtime' =
   let rec substract new_environment env env' =
