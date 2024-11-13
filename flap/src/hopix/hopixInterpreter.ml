@@ -370,7 +370,7 @@ and expression _ environment memory = function
   | Read exp -> interpret_read environment memory exp
   | TypeAnnotation _ -> VUnit
   | Assign (exp1, exp2) -> interpret_assign environment memory exp1 exp2
-  | Case (exp, branches) -> failwith "Case"
+  | Case (exp, branches) -> interpret_case environment memory exp branches
   | IfThenElse (exp_if, exp_then, exp_else) -> interpret_if_then_else environment memory exp_if exp_then exp_else
   | While (exp1, exp2) -> failwith "While"
   | For (x, exp_start, exp_end, exp_body) -> interpret_for environment memory x exp_start exp_end exp_body
@@ -502,6 +502,25 @@ and interpret_assign environment memory exp1 exp2 =
   |Some loc -> Memory.write (Memory.dereference memory loc) Int64.zero val2;
                VUnit
   |_ -> failwith "L'expression doit etre une location"
+
+
+and evaluate_branch environment memory v b =
+  match b with
+  | Branch (p, e) -> 
+    match (evaluate_pattern environment p.value v) with
+    |Some env -> Some (expression' env memory e)
+    |_ -> None
+
+
+and interpret_case environment memory exp branches = 
+  let valeur = expression' environment memory exp in
+   let fb = (List.find_map ( fun b -> evaluate_branch environment memory valeur b.value
+    ) branches) in match fb with
+    |Some b -> b
+    |_ -> failwith "match not found"
+   
+
+
 
 and interpret_if_then_else environment memory exp_if exp_then exp_else =
   if (value_as_bool (expression' environment memory exp_if)) then 
