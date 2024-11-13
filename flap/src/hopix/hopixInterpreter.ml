@@ -466,9 +466,11 @@ and match_record environment flist vlist =
 
 and match_tagged environment cid1 plist cid2 v =
   let pos = cid1.value in
-    match (pos, cid2) with
-      |(KId _, KId _) -> if pos = cid2 then (match_tuple environment plist v) else None
-      |_ -> None
+  if pos = cid2 then 
+    (match_tuple environment plist v) 
+  else 
+    None
+      
 
 and match_or environment plist e =
   let rec aux environment = function
@@ -531,7 +533,7 @@ and interpret_for environment memory x exp_start exp_end exp_body =
       VUnit  
   in
   loop (Environment.bind environment x.value start_val) start_val
-  
+
 (** This function returns the difference between two runtimes. *)
 and extract_observable runtime runtime' =
   let rec substract new_environment env env' =
