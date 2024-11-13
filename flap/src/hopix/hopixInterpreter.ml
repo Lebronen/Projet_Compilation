@@ -333,13 +333,11 @@ and value_definition environment memory =
 
 and rec_functions environment fun_def_list =
   let closure_bindings =
-    List.map (fun (id, _, FunctionDefinition(patt, exp)) ->
-      (id, VClosure (environment, patt, exp))
-    ) fun_def_list
+    List.map (fun (id, _, FunctionDefinition(patt, exp)) -> 
+                          (id, VClosure (environment, patt, exp))) fun_def_list
   in
   List.fold_left (fun env (id, closure) ->
-    Environment.bind env id.value closure
-  ) environment closure_bindings
+                          Environment.bind env id.value closure ) environment closure_bindings
   
 
 
@@ -372,7 +370,7 @@ and expression _ environment memory = function
   | Assign (exp1, exp2) -> interpret_assign environment memory exp1 exp2
   | Case (exp, branches) -> interpret_case environment memory exp branches
   | IfThenElse (exp_if, exp_then, exp_else) -> interpret_if_then_else environment memory exp_if exp_then exp_else
-  | While (exp1, exp2) -> failwith "While"
+  | While (exp_cond, exp_body) -> interpret_while environment memory exp_cond exp_body
   | For (x, exp_start, exp_end, exp_body) -> interpret_for environment memory x exp_start exp_end exp_body
   | Fun (FunctionDefinition(arg, exp)) -> VClosure (environment, arg, exp)
 
@@ -430,8 +428,7 @@ and evaluate_pattern environment pattern e =
   |(PTuple plist, VTuple vlist) -> match_tuple environment plist vlist
   |(PRecord(flist, _), VRecord(vlist)) -> match_record environment flist vlist
   |(PTaggedValue(cid1, _, plist), VTagged(cid2, v)) -> match_tagged environment cid1 plist cid2 v
-  |(POr plist, _) -> match_or environment plist e
-  |(PAnd plist, _) -> match_and environment plist e
+  |(POr plist, _) |(PAnd plist, _) -> match_binop environment plist e
   |_ -> None
 
 and match_litteral e l environment =
@@ -463,25 +460,14 @@ and match_record environment flist vlist =
       None
   | _ -> None
 
-
 and match_tagged environment cid1 plist cid2 v =
   let pos = cid1.value in
   if pos = cid2 then 
     (match_tuple environment plist v) 
   else 
     None
-      
-
-and match_or environment plist e =
-  let rec aux environment = function
-  |[] -> Some environment
-  |p :: plist' ->
-    match evaluate_pattern environment p.value e with
-    |Some environment' -> Some environment'
-    |None -> aux environment plist'
-  in aux environment plist
-
-and match_and environment plist e =
+    
+and match_binop environment plist e =
   let rec aux environment = function
   |[] -> Some environment
   |p :: plist' ->
@@ -528,9 +514,21 @@ and interpret_if_then_else environment memory exp_if exp_then exp_else =
   else
     expression' environment memory exp_else
 
-and incrementation = function
+and interpret_while environment memory exp_cond exp_body = 
+  let rec loop env =
+    if (value_as_bool (expression' env memory exp_cond)) then
+      begin
+        ignore(expression' env memory exp_body);
+        loop env
+      end
+    else
+      VUnit
+  in
+  loop environment
+
+and vint_incrementation = function
   | VInt x -> VInt (Int64.add x (Int64.one))
-  | _ -> assert false
+  | _ -> failwith "L'expression doit etre un Int"
 
 and test_integer_exp environment memory exp = 
   match value_as_int (expression' environment memory exp) with
@@ -544,9 +542,9 @@ and interpret_for environment memory x exp_start exp_end exp_body =
     if current_val <= end_val then
       begin
         ignore(expression' env memory exp_body);
-        let incremented_val = incrementation current_val in
-        Environment.update x.position x.value env incremented_val;
-        loop env incremented_val  
+        let next_val = vint_incrementation current_val in
+        Environment.update x.position x.value env next_val;
+        loop env next_val  
       end
     else 
       VUnit  
