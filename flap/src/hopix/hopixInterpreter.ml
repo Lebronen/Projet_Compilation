@@ -333,13 +333,11 @@ and value_definition environment memory =
 
 and rec_functions environment fun_def_list =
   let closure_bindings =
-    List.map (fun (id, _, FunctionDefinition(patt, exp)) ->
-      (id, VClosure (environment, patt, exp))
-    ) fun_def_list
+    List.map (fun (id, _, FunctionDefinition(patt, exp)) -> 
+                          (id, VClosure (environment, patt, exp))) fun_def_list
   in
   List.fold_left (fun env (id, closure) ->
-    Environment.bind env id.value closure
-  ) environment closure_bindings
+                          Environment.bind env id.value closure ) environment closure_bindings
   
 
 
@@ -372,7 +370,7 @@ and expression _ environment memory = function
   | Assign (exp1, exp2) -> interpret_assign environment memory exp1 exp2
   | Case (exp, branches) -> failwith "Case"
   | IfThenElse (exp_if, exp_then, exp_else) -> interpret_if_then_else environment memory exp_if exp_then exp_else
-  | While (exp1, exp2) -> interpret_while environment memory exp1 exp2
+  | While (exp_cond, exp_body) -> interpret_while environment memory exp_cond exp_body
   | For (x, exp_start, exp_end, exp_body) -> interpret_for environment memory x exp_start exp_end exp_body
   | Fun (FunctionDefinition(arg, exp)) -> VClosure (environment, arg, exp)
 
@@ -462,7 +460,6 @@ and match_record environment flist vlist =
       None
   | _ -> None
 
-
 and match_tagged environment cid1 plist cid2 v =
   let pos = cid1.value in
   if pos = cid2 then 
@@ -498,11 +495,11 @@ and interpret_if_then_else environment memory exp_if exp_then exp_else =
   else
     expression' environment memory exp_else
 
-and interpret_while environment memory exp1 exp2 = 
+and interpret_while environment memory exp_cond exp_body = 
   let rec loop env =
-    if (value_as_bool (expression' env memory exp1)) then
+    if (value_as_bool (expression' env memory exp_cond)) then
       begin
-        ignore(expression' env memory exp2);
+        ignore(expression' env memory exp_body);
         loop env
       end
     else
