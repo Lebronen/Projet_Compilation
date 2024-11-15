@@ -175,8 +175,8 @@ expr_app expr_app
                   . WHILE PARG expr_app PARD ACCG expr_app ACCD 
 
 ** Conflict (shift/reduce) in state 210.
-** Tokens involved: WHILE PARG MATCH LT INT IF IDMIN GT FOR DO CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
+** Tokens involved: PARG MATCH LT INT IF IDMIN GT FOR DO CID CHAR CHAINE BS ACCG
+** The following explanations concentrate on token PARG.
 ** This state is reached from program after reading:
 
 LET var_id option(type_scheme_list) EGAL expr_app DEGAL expr_app
@@ -192,24 +192,23 @@ LET var_id option(type_scheme_list) EGAL expression
                                          expr_app 
                                          (?)
 
-** In state 210, looking ahead at WHILE, reducing production
-** expr_app -> expr_app DEGAL expr_app
-** is permitted because of the following sub-derivation:
-
-expr_app expr_app // lookahead token appears because expr_app can begin with WHILE
-expr_app DEGAL expr_app . 
-
-** In state 210, looking ahead at WHILE, shifting is permitted
+** In state 210, looking ahead at PARG, shifting is permitted
 ** because of the following sub-derivation:
 
 expr_app DEGAL expr_app 
                expr_app expr_app 
-                        simple_expr 
-                        . WHILE PARG expr_app PARD ACCG expr_app ACCD 
+                        . PARG expr_with_par PARD 
+
+** In state 210, looking ahead at PARG, reducing production
+** expr_app -> expr_app DEGAL expr_app
+** is permitted because of the following sub-derivation:
+
+expr_app expr_app // lookahead token appears because expr_app can begin with PARG
+expr_app DEGAL expr_app . 
 
 ** Conflict (shift/reduce) in state 194.
-** Tokens involved: WHILE PARG MATCH LT INT IF IDMIN GT FOR DO CID CHAR CHAINE BS ACCG
-** The following explanations concentrate on token WHILE.
+** Tokens involved: PARG MATCH LT INT IF IDMIN GT FOR DO CID CHAR CHAINE BS ACCG
+** The following explanations concentrate on token PARG.
 ** This state is reached from program after reading:
 
 LET var_id option(type_scheme_list) EGAL BS pattern FLECHE v_definition PV expr_app
@@ -225,17 +224,7 @@ LET var_id option(type_scheme_list) EGAL expression
                                          expr_app 
                                          (?)
 
-** In state 194, looking ahead at WHILE, reducing production
-** expression -> v_definition PV expr_app
-** is permitted because of the following sub-derivation:
-
-expr_app expr_app // lookahead token appears because expr_app can begin with WHILE
-simple_expr // lookahead token is inherited
-expr_ano_fun // lookahead token is inherited
-BS pattern FLECHE expression // lookahead token is inherited
-                  v_definition PV expr_app . 
-
-** In state 194, looking ahead at WHILE, shifting is permitted
+** In state 194, looking ahead at PARG, shifting is permitted
 ** because of the following sub-derivation:
 
 simple_expr 
@@ -243,8 +232,17 @@ expr_ano_fun
 BS pattern FLECHE expression 
                   v_definition PV expr_app 
                                   expr_app expr_app 
-                                           simple_expr 
-                                           . WHILE PARG expr_app PARD ACCG expr_app ACCD 
+                                           . PARG expr_with_par PARD 
+
+** In state 194, looking ahead at PARG, reducing production
+** expression -> v_definition PV expr_app
+** is permitted because of the following sub-derivation:
+
+expr_app expr_app // lookahead token appears because expr_app can begin with PARG
+simple_expr // lookahead token is inherited
+expr_ano_fun // lookahead token is inherited
+BS pattern FLECHE expression // lookahead token is inherited
+                  v_definition PV expr_app . 
 
 ** Conflict (shift/reduce) in state 142.
 ** Token involved: PARG
