@@ -332,15 +332,21 @@ and value_definition environment memory =
                                     { memory = memory; environment = new_environment }
 
 and rec_functions environment fun_def_list =
+  (* On applique un bind de rien sur les environnements pour 
+  créer des ref pour ensuite les encapsuler avec VClosure pour 
+  les mettres à jour après pour gérer les fonctions mutuellement récursives *)
+  let environment = List.fold_left (
+      fun env (id, _, _) -> Environment.bind env id.value VUnit
+    ) environment fun_def_list
+  in
   let closure_bindings =
     List.map (fun (id, _, FunctionDefinition(patt, exp)) -> 
-                          (id, VClosure (environment, patt, exp))) fun_def_list
+                (id, VClosure (environment, patt, exp))) fun_def_list
   in
-  List.fold_left (fun env (id, closure) ->
-                          Environment.bind env id.value closure ) environment closure_bindings
-  
-
-
+  List.iter (fun (id, vclosure) ->
+      Environment.update id.position id.value environment vclosure
+    ) closure_bindings;
+  environment
 
 and expression' environment memory e =
   expression (position e) environment memory (value e)
