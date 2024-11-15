@@ -434,7 +434,8 @@ and evaluate_pattern environment pattern e =
   |(PTuple plist, VTuple vlist) -> match_tuple environment plist vlist
   |(PRecord(flist, _), VRecord(vlist)) -> match_record environment flist vlist
   |(PTaggedValue(cid1, _, plist), VTagged(cid2, v)) -> match_tagged environment cid1 plist cid2 v
-  |(POr plist, _) |(PAnd plist, _) -> match_binop environment plist e
+  |(POr plist, _) -> match_disjonctions environment plist e
+  |(PAnd plist, _) -> match_conjonctions environment plist e 
   |_ -> None
 
 and match_litteral e l environment =
@@ -473,14 +474,23 @@ and match_tagged environment cid1 plist cid2 v =
   else 
     None
     
-and match_binop environment plist e =
-  let rec aux environment = function
-  |[] -> Some environment
-  |p :: plist' ->
-    match evaluate_pattern environment p.value e with
-    |Some environment' -> Some environment'
-    |None -> aux environment plist'
-  in aux environment plist
+and match_disjonctions environment patterns_list exp =
+  let rec disjonction_loop env = function
+      | [] -> None
+      | pattern :: tail_list ->
+        match evaluate_pattern env pattern.value exp with
+        | Some env' -> Some env'
+        | None -> disjonction_loop env tail_list
+  in disjonction_loop environment patterns_list
+
+and match_conjonctions environment patterns_list exp =
+  let rec conjonction_loop env = function
+    | [] -> Some env
+    | pattern :: tail_list ->
+      match evaluate_pattern env pattern.value exp with
+      | Some env' -> conjonction_loop env' tail_list
+      | None -> None
+  in conjonction_loop environment patterns_list
 
 and interpret_read environment memory exp =
   match value_as_location (expression' environment memory exp) with
