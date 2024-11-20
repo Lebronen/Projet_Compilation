@@ -344,8 +344,7 @@ and rec_functions environment fun_def_list =
                 (id, VClosure (environment, patt, exp))) fun_def_list
   in
   List.iter (fun (id, vclosure) ->
-      Environment.update id.position id.value environment vclosure
-    ) closure_bindings;
+                Environment.update id.position id.value environment vclosure) closure_bindings;
   environment
 
 and expression' environment memory e =
@@ -359,7 +358,7 @@ and expression' environment memory e =
 *)
 and expression _ environment memory = function
   | Literal l -> interpret_literal (l.value)
-  | Variable (id, _) -> interpret_variable id environment
+  | Variable (id, _) -> Environment.lookup id.position id.value environment
   | Tagged (constr, _, elist) ->  VTagged (constr.value, (interpret_tag elist memory environment))
   | Tuple elist -> interpret_tuple elist environment memory
   | Record (lelist, _) ->  VRecord (interpret_record lelist environment memory)
@@ -380,15 +379,11 @@ and expression _ environment memory = function
   | For (x, exp_start, exp_end, exp_body) -> interpret_for environment memory x exp_start exp_end exp_body
   | Fun (FunctionDefinition(arg, exp)) -> VClosure (environment, arg, exp)
 
-
 and interpret_literal l = 
   match l with
     |LInt x -> VInt x
     |LChar c -> VChar c
     |LString s -> VString s
-
-and interpret_variable id environment = 
-    Environment.lookup id.position id.value environment
 
 and interpret_tag elist memory environment = 
   List.map (fun e -> expression' environment memory e) elist
@@ -520,9 +515,6 @@ and interpret_case environment memory exp branches =
     ) branches) in match fb with
     |Some b -> b
     |_ -> failwith "match not found"
-   
-
-
 
 and interpret_if_then_else environment memory exp_if exp_then exp_else =
   if (value_as_bool (expression' environment memory exp_if)) then 
