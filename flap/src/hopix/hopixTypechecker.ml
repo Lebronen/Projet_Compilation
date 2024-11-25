@@ -1,6 +1,7 @@
 (** This module implements a bidirectional type checker for Hopix. *)
 
 open HopixAST
+open HopixTypes
 
 (** Error messages *)
 
@@ -26,8 +27,22 @@ let check_equal_types pos ~expected ~given =
 let rec check_pattern_linearity
         : identifier list -> pattern Position.located -> identifier list
   = fun vars Position.{ value; position; } ->
-  failwith "Students! This is your job!"
-
+  match value with
+  | PWildcard -> vars
+  | PLiteral _ -> vars
+  | PVariable x ->
+     if List.mem (Position.value x) vars
+      then
+        HopixTypes.type_error position "Erreur, la variable x est déjà déclarée"
+      else
+        Position.value x :: vars
+  | PTypeAnnotation (patt,_)-> check_pattern_linearity vars patt
+  | POr pattern_list | PAnd pattern_list
+  | PTuple pattern_list -> List.fold_left check_pattern_linearity vars pattern_list
+  | PTaggedValue (_, _, patt) -> List.fold_left check_pattern_linearity vars patt
+  | PRecord (rec_list, _) -> List.fold_left (fun acc (_, pat) -> check_pattern_linearity acc pat) vars rec_list
+  
+  
   (** Type-checking code *)
 let locate_tvar tv = 
   let v = TyVar (Position.value tv) in
@@ -47,7 +62,7 @@ let check_type_scheme :
 
 let synth_literal : HopixAST.literal -> HopixTypes.aty =
   fun l ->
-  failwith "Students! This is your job!"
+  failwith "Students! This is your job! (synth_literal)"
 
 let rec check_pattern :
           HopixTypes.typing_environment ->
@@ -55,21 +70,21 @@ let rec check_pattern :
           HopixTypes.aty ->
           HopixTypes.typing_environment
   = fun env Position.({ value = p; position = pos; } as pat) expected ->
-  failwith "Students! This is your job!"
+  failwith "Students! This is your job! (check_pattern)"
 
 and synth_pattern :
       HopixTypes.typing_environment ->
       HopixAST.pattern Position.located ->
       HopixTypes.aty * HopixTypes.typing_environment
   = fun env Position.{ value = p; position = pos; } ->
-  failwith "Students! This is your job!"
+  failwith "Students! This is your job! (synth_pattern)"
 
 let rec synth_expression :
       HopixTypes.typing_environment ->
       HopixAST.expression Position.located ->
       HopixTypes.aty
   = fun env Position.{ value = e; position = pos; } ->
-  failwith "Students! This is your job!"
+  failwith "Students! This is your job! (synth_expression)"
 
 and check_expression :
       HopixTypes.typing_environment ->
@@ -79,7 +94,19 @@ and check_expression :
   = fun env (Position.{ value = e; position = pos; } as exp) expected ->
   failwith "Students! This is your job!"
 
-
+and check_simple_val :
+  HopixTypes.typing_environment ->
+  HopixAST.identifier Position.located ->
+  HopixAST.type_scheme Position.located ->
+  HopixAST.expression Position.located ->
+  HopixTypes.typing_environment
+  = fun env id ts exp ->
+    let ForallTy(tvl, ty) = Position.value ts in
+    let tvl = List.map (fun x -> Position.value x) tvl in
+    let aty = internalize_ty env ty in
+    check_expression env exp aty;
+    let scheme = Scheme (tvl, aty) in
+    bind_value (Position.value id) scheme env
 
 and check_value_definition :
       HopixTypes.typing_environment ->
@@ -87,8 +114,9 @@ and check_value_definition :
       HopixTypes.typing_environment
   = fun env def ->
   match def with 
-  (* |SimpleValue (id, Some ts, exp) -> let tenv = snd (check_type_scheme env (Position.position ts) (Position.value ts)) in tenv  *)
-  |_ -> failwith "check_value_definition"
+  | SimpleValue(id, None, exp) -> failwith "check_value_definition_SimpleValue"
+  | SimpleValue (id, Some ts, exp) -> check_simple_val env id ts exp
+  | RecFunctions fun_list -> failwith "check_value_definition_RecFun"
 
 let check_definition env = function
   | DefineValue vdef ->
