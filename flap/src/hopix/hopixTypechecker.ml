@@ -47,7 +47,11 @@ let check_type_scheme :
 
 let synth_literal : HopixAST.literal -> HopixTypes.aty =
   fun l ->
-  failwith "Students! This is your job!"
+  match l with
+  |LInt _ -> HopixTypes.hint
+  |LChar _ -> HopixTypes.hchar
+  |LString _ -> HopixTypes.hstring
+
 
 let rec check_pattern :
           HopixTypes.typing_environment ->
@@ -64,12 +68,17 @@ and synth_pattern :
   = fun env Position.{ value = p; position = pos; } ->
   failwith "Students! This is your job!"
 
-let rec synth_expression :
-      HopixTypes.typing_environment ->
-      HopixAST.expression Position.located ->
-      HopixTypes.aty
+  let rec synth_expression :
+  HopixTypes.typing_environment ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty
   = fun env Position.{ value = e; position = pos; } ->
-  failwith "Students! This is your job!"
+    match e with
+    | Literal l ->
+      synth_literal l.value
+    |Apply (e1, e2) -> synth_apply env e1 e2
+    |TypeAnnotation (e, ty) -> synth_annot env e ty
+    |_ -> failwith "Students! This is your job!"
 
 and check_expression :
       HopixTypes.typing_environment ->
@@ -79,7 +88,46 @@ and check_expression :
   = fun env (Position.{ value = e; position = pos; } as exp) expected ->
   failwith "Students! This is your job!"
 
+and synth_apply : 
+  HopixTypes.typing_environment ->
+  HopixAST.expression Position.located ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty
+  = fun env e1 e2 ->
+    let ate1 = synth_expression env e1 in
+    match ate1 with
+    |HopixTypes.ATyArrow (a1, a2) -> check_expression env e2 a1; a2
+    |_ -> Printf.sprintf "This expression should be a function."
+    |> HopixTypes.type_error (Position.position e1)
 
+and synth_annot : 
+  HopixTypes.typing_environment ->
+  HopixAST.expression Position.located ->
+  HopixAST.ty Position.located->
+  HopixTypes.aty
+  = fun env e ty ->
+    let aty = HopixTypes.internalize_ty env ty in 
+    check_expression env e aty;
+    aty
+
+and synth_define :
+  HopixTypes.typing_environment ->
+  HopixAST.value_definition ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty
+  = fun env vd e ->
+    let env2 = check_value_definition env vd in
+    synth_expression env2 e
+
+and synth_let :
+    HopixTypes.typing_environment ->
+    HopixAST.pattern Position.located ->
+    HopixAST.expression Position.located ->
+    HopixTypes.aty
+    = fun env p e ->
+      let (apy, env2) = synth_pattern env p in
+      let ate = synth_expression env2 e in
+      ATyArrow(apy, ate)
 
 and check_value_definition :
       HopixTypes.typing_environment ->
