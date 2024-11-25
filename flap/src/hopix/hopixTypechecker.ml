@@ -20,6 +20,7 @@ let check_equal_types pos ~expected ~given =
                             (string_of_aty expected)
                             (string_of_aty given)))
 
+
 (** Linearity-checking code for patterns *)
 
 let rec check_pattern_linearity
@@ -27,7 +28,10 @@ let rec check_pattern_linearity
   = fun vars Position.{ value; position; } ->
   failwith "Students! This is your job!"
 
-(** Type-checking code *)
+  (** Type-checking code *)
+let locate_tvar tv = 
+  let v = TyVar (Position.value tv) in
+    Position.with_pos (Position.position tv) v
 
 let check_type_scheme :
       HopixTypes.typing_environment ->
@@ -35,7 +39,11 @@ let check_type_scheme :
       HopixAST.type_scheme ->
       HopixTypes.aty_scheme * HopixTypes.typing_environment
   = fun env pos (ForallTy (ts, ty)) ->
-  failwith "Students! This is your job!"
+    let ts = List.map Position.value ts in
+    let tenv = HopixTypes.bind_type_variables pos env ts in
+    Scheme (ts, HopixTypes.internalize_ty tenv ty), tenv
+
+  
 
 let synth_literal : HopixAST.literal -> HopixTypes.aty =
   fun l ->
@@ -71,12 +79,16 @@ and check_expression :
   = fun env (Position.{ value = e; position = pos; } as exp) expected ->
   failwith "Students! This is your job!"
 
+
+
 and check_value_definition :
       HopixTypes.typing_environment ->
       HopixAST.value_definition ->
       HopixTypes.typing_environment
   = fun env def ->
-  failwith "Students! This is your job!"
+  match def with 
+  (* |SimpleValue (id, Some ts, exp) -> let tenv = snd (check_type_scheme env (Position.position ts) (Position.value ts)) in tenv  *)
+  |_ -> failwith "check_value_definition"
 
 let check_definition env = function
   | DefineValue vdef ->
