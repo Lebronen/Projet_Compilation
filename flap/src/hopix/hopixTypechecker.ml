@@ -175,6 +175,21 @@ and check_expression :
     | _ -> let aty = synth_expression env exp in
            check_equal_types pos ~expected:expected ~given:aty
 
+and check_exp_fun :
+  HopixTypes.typing_environment ->
+  HopixAST.pattern Position.located ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty ->
+  unit
+  = fun env patt exp expected ->
+    match expected with
+    | ATyArrow (t, t') ->
+      let env = check_pattern env patt t in
+      check_expression env exp t';
+    | _ ->
+      HopixTypes.type_error (Position.position patt) "Le type attendu est une fonction"
+      
+
 and check_exp_define :
   HopixTypes.typing_environment ->
   HopixAST.value_definition ->
