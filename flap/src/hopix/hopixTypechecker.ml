@@ -83,7 +83,7 @@ and synth_pattern :
   = fun env Position.{ value = p; position = pos; } ->
   failwith "Students! This is your job! (synth_pattern)"
 
-  let rec synth_expression :
+let rec synth_expression :
   HopixTypes.typing_environment ->
   HopixAST.expression Position.located ->
   HopixTypes.aty
@@ -91,17 +91,23 @@ and synth_pattern :
     match e with
     | Literal l ->
       synth_literal l.value
-    |Apply (e1, e2) -> synth_apply env e1 e2
-    |TypeAnnotation (e, ty) -> synth_annot env e ty
-    |_ -> failwith "Students! This is your job!"
-
-and check_expression :
-      HopixTypes.typing_environment ->
-      HopixAST.expression Position.located ->
-      HopixTypes.aty ->
-      unit
-  = fun env (Position.{ value = e; position = pos; } as exp) expected ->
-  failwith "Students! This is your job!"
+    | Apply (exp1, exp2) -> synth_apply env exp1 exp2
+    | TypeAnnotation (e, ty) -> synth_annot env e ty
+    | Define (val_def, exp) -> synth_define env val_def exp
+    | Variable (id, ty_list) -> failwith "synth_expression_Variable"
+    | Tagged (constr, ty_list, exp_list) -> failwith "synth_expression_Tagged"
+    | Record (lab_list, ty_list) -> failwith "synth_expression_Record"
+    | Field (exp, label, ty_list) -> failwith "synth_expression_Field"
+    | Tuple exp_list -> failwith "synth_expression_Tuple"
+    | Sequence exp_list -> failwith "synth_expression_Sequence"
+    | Fun (FunctionDefinition (patt, exp)) -> failwith "synth_expression_Fun"
+    | Ref exp -> failwith "synth_expression_Ref"
+    | Assign (exp1, exp2) -> failwith "synth_expression_Assign"
+    | Read exp -> failwith "synth_expression_Read"
+    | Case (exp, branch_list) -> failwith "synth_expression_Case"
+    | IfThenElse (exp_cond, exp_then, exp_else) -> failwith "synth_expression_IfThenElse"
+    | While(e_cond, e_body) -> failwith "synth_expression_While"
+    | For(id, exp_start, exp_end, exp_body) -> failwith "synth_expression_For"
 
 and synth_apply : 
   HopixTypes.typing_environment ->
@@ -143,6 +149,30 @@ and synth_let :
       let (apy, env2) = synth_pattern env p in
       let ate = synth_expression env2 e in
       ATyArrow(apy, ate)
+
+and check_expression :
+  HopixTypes.typing_environment ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty ->
+  unit
+  = fun env (Position.{ value = e; position = pos; } as exp) expected ->
+    match e with
+    | Fun (FunctionDefinition (patt, exp)) -> failwith "Check_expression_Fun"
+    | Define (val_def, exp) -> failwith "Check_expression_Define"
+    | Case (exp, branch_list) -> failwith "Check_expression_Case"
+    | _ -> let aty = synth_expression env exp in
+           check_equal_types pos ~expected:expected ~given:aty
+
+and check_exp_define :
+  HopixTypes.typing_environment ->
+  HopixAST.value_definition ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty ->
+  unit
+  = fun env val_def exp expected ->
+    let env2 = check_value_definition env val_def in
+    check_expression env2 exp expected
+
 and check_simple_val :
   HopixTypes.typing_environment ->
   HopixAST.identifier Position.located ->
