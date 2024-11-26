@@ -74,7 +74,19 @@ let rec check_pattern :
           HopixTypes.aty ->
           HopixTypes.typing_environment
   = fun env Position.({ value = p; position = pos; } as pat) expected ->
-  failwith "Students! This is your job! (check_pattern)"
+  match p with
+  | PWildcard -> env
+  | PLiteral l -> check_equal_types pos ~expected:(synth_literal l.value) ~given:expected; env
+  | PVariable x -> bind_value (Position.value x) (Scheme ([], expected)) env
+  | PTypeAnnotation (patt, ty) -> 
+    let aty = internalize_ty env ty in
+    check_pattern env patt aty 
+  | PTaggedValue (constr, ty_list, patt) -> failwith "check_pattern_PTaggedValue"
+  | PRecord (lab_list, ty_list) -> failwith "check_pattern_PRecord"
+  | PTuple patt_list -> failwith "check_pattern_PTuple"
+  | POr patt_list -> failwith "check_pattern_POr"
+  | PAnd patt_list -> failwith "check_pattern_PAnd"
+
 
 and synth_pattern :
       HopixTypes.typing_environment ->
@@ -158,8 +170,8 @@ and check_expression :
   = fun env (Position.{ value = e; position = pos; } as exp) expected ->
     match e with
     | Fun (FunctionDefinition (patt, exp)) -> failwith "Check_expression_Fun"
-    | Define (val_def, exp) -> failwith "Check_expression_Define"
-    | Case (exp, branch_list) -> failwith "Check_expression_Case"
+    | Define (val_def, exp) -> check_exp_define env val_def exp expected
+    | Case (exp, branch_list) -> check_exp_case env exp branch_list expected
     | _ -> let aty = synth_expression env exp in
            check_equal_types pos ~expected:expected ~given:aty
 
@@ -172,6 +184,20 @@ and check_exp_define :
   = fun env val_def exp expected ->
     let env2 = check_value_definition env val_def in
     check_expression env2 exp expected
+
+and check_exp_case :
+  HopixTypes.typing_environment ->
+  HopixAST.expression Position.located ->
+  HopixAST.branch Position.located list ->
+  HopixTypes.aty ->
+  unit
+  = fun env exp branch_list expected ->
+    let t' = synth_expression env exp in
+    List.iter (fun b ->
+        let Branch (patt, exp) = (Position.value b) in
+        let env = check_pattern env patt t' in
+        check_expression env exp expected;
+    ) branch_list
 
 and check_simple_val :
   HopixTypes.typing_environment ->
