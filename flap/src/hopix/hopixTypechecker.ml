@@ -84,8 +84,12 @@ let rec check_pattern :
   | PTaggedValue (constr, ty_list, patt) -> failwith "check_pattern_PTaggedValue"
   | PRecord (lab_list, ty_list) -> failwith "check_pattern_PRecord"
   | PTuple patt_list -> failwith "check_pattern_PTuple"
-  | POr patt_list -> failwith "check_pattern_POr"
-  | PAnd patt_list -> failwith "check_pattern_PAnd"
+  | POr patt_list | PAnd patt_list -> 
+    List.fold_left (fun     env_acc pat' -> 
+      check_pattern env_acc pat' expected)
+      env
+      patt_list
+  
 
 
 and synth_pattern :
@@ -169,7 +173,7 @@ and check_expression :
   unit
   = fun env (Position.{ value = e; position = pos; } as exp) expected ->
     match e with
-    | Fun (FunctionDefinition (patt, exp)) -> failwith "Check_expression_Fun"
+    | Fun (FunctionDefinition (patt, exp)) -> check_exp_fun env patt exp expected
     | Define (val_def, exp) -> check_exp_define env val_def exp expected
     | Case (exp, branch_list) -> check_exp_case env exp branch_list expected
     | _ -> let aty = synth_expression env exp in
