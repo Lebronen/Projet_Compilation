@@ -111,13 +111,13 @@ let rec synth_expression :
     | TypeAnnotation (e, ty) -> synth_annot env e ty
     | Define (val_def, exp) -> synth_define env val_def exp
     | Variable (id, ty_list) -> synth_var env id ty_list
-    | Tagged (constr, ty_list, exp_list) -> failwith "synth_expression_Tagged"
+    | Tagged (constr, ty_list, exp_list) -> synth_tagged env constr ty_list exp_list pos
     | Record (lab_list, ty_list) -> failwith "synth_expression_Record"
     | Field (exp, label, ty_list) -> failwith "synth_expression_Field"
-    | Tuple exp_list -> failwith "synth_expression_Tuple"
-    | Sequence exp_list -> failwith "synth_expression_Sequence"
+    | Tuple exp_list -> synth_tuple env exp_list
+    | Sequence exp_list -> synth_tuple env exp_list
     | Fun (FunctionDefinition (patt, exp)) -> failwith "synth_expression_Fun"
-    | Ref exp -> failwith "synth_expression_Ref"
+    | Ref exp -> synth_expression env exp
     | Assign (exp1, exp2) -> failwith "synth_expression_Assign"
     | Read exp -> failwith "synth_expression_Read"
     | Case (exp, branch_list) -> failwith "synth_expression_Case"
@@ -186,6 +186,24 @@ and synth_var :
         |Some l -> 
           let atl = List.map (fun ty -> HopixTypes.internalize_ty env ty) l in
           HopixTypes.instantiate_type_scheme ats atl
+
+and synth_tagged :
+      HopixTypes.typing_environment ->
+      HopixAST.constructor Position.located ->
+      HopixAST.ty Position.located list option ->
+      HopixAST.expression Position.located list ->
+      Position.position ->
+      HopixTypes.aty
+      = fun env ct tl el pos ->
+        let act = HopixTypes.lookup_type_scheme_of_constructor (Position.position ct) (Position.value ct) env in
+        match tl with
+        |None -> HopixTypes.instantiate_type_scheme act  []
+        |Some l -> 
+          let atl = List.map (fun ty -> HopixTypes.internalize_ty env ty) l in
+          if List.length atl != List.length el then HopixTypes.type_error pos "wrong type of expression" else
+          List.iteri (fun i exp -> let atexp = synth_expression env exp in
+             check_equal_types (Position.position exp) ~given:atexp ~expected:(List.nth atl i) ) el;
+             HopixTypes.instantiate_type_scheme act atl
 
 and check_expression :
   HopixTypes.typing_environment ->
