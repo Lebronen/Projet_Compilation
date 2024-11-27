@@ -91,8 +91,13 @@ and synth_pattern :
     match e with
     | Literal l ->
       synth_literal l.value
-    |Apply (e1, e2) -> synth_apply env e1 e2
-    |TypeAnnotation (e, ty) -> synth_annot env e ty
+    |Apply (e1, e2) -> 
+      synth_apply env e1 e2
+    |TypeAnnotation (e, ty) -> 
+      synth_annot env e ty
+    |Tuple el -> 
+      synth_tuple env el
+
     |_ -> failwith "Students! This is your job!"
 
 and check_expression :
@@ -143,6 +148,15 @@ and synth_let :
       let (apy, env2) = synth_pattern env p in
       let ate = synth_expression env2 e in
       ATyArrow(apy, ate)
+
+and synth_tuple :
+      HopixTypes.typing_environment ->
+      HopixAST.expression Position.located list ->
+      HopixTypes.aty
+      = fun env el ->
+        let alist = List.map (fun e -> synth_expression env e) el in
+        HopixTypes.ATyTuple alist
+
 and check_simple_val :
   HopixTypes.typing_environment ->
   HopixAST.identifier Position.located ->
