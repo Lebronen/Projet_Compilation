@@ -74,7 +74,23 @@ let rec check_pattern :
           HopixTypes.aty ->
           HopixTypes.typing_environment
   = fun env Position.({ value = p; position = pos; } as pat) expected ->
-  failwith "Students! This is your job! (check_pattern)"
+  match p with
+  | PWildcard -> env
+  | PLiteral l -> check_equal_types pos ~expected:(synth_literal l.value) ~given:expected; env
+  | PVariable x -> bind_value (Position.value x) (Scheme ([], expected)) env
+  | PTypeAnnotation (patt, ty) -> 
+    let aty = internalize_ty env ty in
+    check_pattern env patt aty 
+  | PTaggedValue (constr, ty_list, patt) -> failwith "check_pattern_PTaggedValue"
+  | PRecord (lab_list, ty_list) -> failwith "check_pattern_PRecord"
+  | PTuple patt_list -> failwith "check_pattern_PTuple"
+  | POr patt_list | PAnd patt_list -> 
+    List.fold_left (fun     env_acc pat' -> 
+      check_pattern env_acc pat' expected)
+      env
+      patt_list
+  
+
 
 and synth_pattern :
       HopixTypes.typing_environment ->
@@ -83,7 +99,7 @@ and synth_pattern :
   = fun env Position.{ value = p; position = pos; } ->
   failwith "Students! This is your job! (synth_pattern)"
 
-  let rec synth_expression :
+let rec synth_expression :
   HopixTypes.typing_environment ->
   HopixAST.expression Position.located ->
   HopixTypes.aty
@@ -91,22 +107,23 @@ and synth_pattern :
     match e with
     | Literal l ->
       synth_literal l.value
-    |Apply (e1, e2) -> 
-      synth_apply env e1 e2
-    |TypeAnnotation (e, ty) -> 
-      synth_annot env e ty
-    |Tuple el -> 
-      synth_tuple env el
-
-    |_ -> failwith "Students! This is your job!"
-
-and check_expression :
-      HopixTypes.typing_environment ->
-      HopixAST.expression Position.located ->
-      HopixTypes.aty ->
-      unit
-  = fun env (Position.{ value = e; position = pos; } as exp) expected ->
-  failwith "Students! This is your job!"
+    | Apply (exp1, exp2) -> synth_apply env exp1 exp2
+    | TypeAnnotation (e, ty) -> synth_annot env e ty
+    | Define (val_def, exp) -> synth_define env val_def exp
+    | Variable (id, ty_list) -> synth_var env id ty_list
+    | Tagged (constr, ty_list, exp_list) -> failwith "synth_expression_Tagged"
+    | Record (lab_list, ty_list) -> failwith "synth_expression_Record"
+    | Field (exp, label, ty_list) -> failwith "synth_expression_Field"
+    | Tuple exp_list -> failwith "synth_expression_Tuple"
+    | Sequence exp_list -> failwith "synth_expression_Sequence"
+    | Fun (FunctionDefinition (patt, exp)) -> failwith "synth_expression_Fun"
+    | Ref exp -> failwith "synth_expression_Ref"
+    | Assign (exp1, exp2) -> failwith "synth_expression_Assign"
+    | Read exp -> failwith "synth_expression_Read"
+    | Case (exp, branch_list) -> failwith "synth_expression_Case"
+    | IfThenElse (exp_cond, exp_then, exp_else) -> failwith "synth_expression_IfThenElse"
+    | While(e_cond, e_body) -> failwith "synth_expression_While"
+    | For(id, exp_start, exp_end, exp_body) -> failwith "synth_expression_For"
 
 and synth_apply : 
   HopixTypes.typing_environment ->
@@ -150,12 +167,77 @@ and synth_let :
       ATyArrow(apy, ate)
 
 and synth_tuple :
+    HopixTypes.typing_environment ->
+    HopixAST.expression Position.located list ->
+    HopixTypes.aty
+    = fun env el ->
+      let alist = List.map (fun e -> synth_expression env e) el in
+      HopixTypes.ATyTuple alist
+
+and synth_var :
       HopixTypes.typing_environment ->
-      HopixAST.expression Position.located list ->
+      HopixAST.identifier Position.located ->
+      HopixAST.ty Position.located list option ->
       HopixTypes.aty
-      = fun env el ->
-        let alist = List.map (fun e -> synth_expression env e) el in
-        HopixTypes.ATyTuple alist
+      = fun env id tl ->
+        let ats = HopixTypes.lookup_type_scheme_of_identifier (Position.position id) (Position.value id) env in
+        match tl with
+        |None -> HopixTypes.instantiate_type_scheme ats  []
+        |Some l -> 
+          let atl = List.map (fun ty -> HopixTypes.internalize_ty env ty) l in
+          HopixTypes.instantiate_type_scheme ats atl
+
+and check_expression :
+  HopixTypes.typing_environment ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty ->
+  unit
+  = fun env (Position.{ value = e; position = pos; } as exp) expected ->
+    match e with
+    | Fun (FunctionDefinition (patt, exp)) -> check_exp_fun env patt exp expected
+    | Define (val_def, exp) -> check_exp_define env val_def exp expected
+    | Case (exp, branch_list) -> check_exp_case env exp branch_list expected
+    | _ -> let aty = synth_expression env exp in
+           check_equal_types pos ~expected:expected ~given:aty
+
+and check_exp_fun :
+  HopixTypes.typing_environment ->
+  HopixAST.pattern Position.located ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty ->
+  unit
+  = fun env patt exp expected ->
+    match expected with
+    | ATyArrow (t, t') ->
+      let env = check_pattern env patt t in
+      check_expression env exp t';
+    | _ ->
+      HopixTypes.type_error (Position.position patt) "Le type attendu est une fonction"
+      
+
+and check_exp_define :
+  HopixTypes.typing_environment ->
+  HopixAST.value_definition ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty ->
+  unit
+  = fun env val_def exp expected ->
+    let env2 = check_value_definition env val_def in
+    check_expression env2 exp expected
+
+and check_exp_case :
+  HopixTypes.typing_environment ->
+  HopixAST.expression Position.located ->
+  HopixAST.branch Position.located list ->
+  HopixTypes.aty ->
+  unit
+  = fun env exp branch_list expected ->
+    let t' = synth_expression env exp in
+    List.iter (fun b ->
+        let Branch (patt, exp) = (Position.value b) in
+        let env = check_pattern env patt t' in
+        check_expression env exp expected;
+    ) branch_list
 
 and check_simple_val :
   HopixTypes.typing_environment ->
