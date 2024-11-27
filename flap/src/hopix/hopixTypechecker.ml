@@ -76,21 +76,19 @@ let rec check_pattern :
   = fun env Position.({ value = p; position = pos; } as pat) expected ->
   match p with
   | PWildcard -> env
-  | PLiteral l -> check_equal_types pos ~expected:(synth_literal l.value) ~given:expected; env
+  | PLiteral l -> check_equal_types pos ~given:(synth_literal l.value) ~expected:expected; env
   | PVariable x -> bind_value (Position.value x) (Scheme ([], expected)) env
   | PTypeAnnotation (patt, ty) -> 
     let aty = internalize_ty env ty in
     check_pattern env patt aty 
-  | PTaggedValue (constr, ty_list, patt) -> failwith "check_pattern_PTaggedValue"
-  | PRecord (lab_list, ty_list) -> failwith "check_pattern_PRecord"
-  | PTuple patt_list -> failwith "check_pattern_PTuple"
   | POr patt_list | PAnd patt_list -> 
     List.fold_left (fun     env_acc pat' -> 
       check_pattern env_acc pat' expected)
       env
       patt_list
-  
-
+  | PTaggedValue (constr, ty_list, patt) -> failwith "check_pattern_PTaggedValue"
+  | PRecord (lab_list, ty_list) -> failwith "check_pattern_PRecord"
+  | PTuple patt_list -> failwith "check_pattern_PTuple"
 
 and synth_pattern :
       HopixTypes.typing_environment ->
@@ -239,6 +237,15 @@ and check_exp_case :
         check_expression env exp expected;
     ) branch_list
 
+and synth_simple_val :
+  HopixTypes.typing_environment ->
+  HopixAST.identifier Position.located ->
+  HopixAST.expression Position.located ->
+  HopixTypes.typing_environment
+  = fun env id exp ->
+    let aty = synth_expression env exp in
+    bind_value (Position.value id) (Scheme ([], aty)) env
+
 and check_simple_val :
   HopixTypes.typing_environment ->
   HopixAST.identifier Position.located ->
@@ -259,7 +266,7 @@ and check_value_definition :
       HopixTypes.typing_environment
   = fun env def ->
   match def with 
-  | SimpleValue(id, None, exp) -> failwith "check_value_definition_SimpleValue"
+  | SimpleValue(id, None, exp) -> synth_simple_val env id exp
   | SimpleValue (id, Some ts, exp) -> check_simple_val env id ts exp
   | RecFunctions fun_list -> failwith "check_value_definition_RecFun"
 
