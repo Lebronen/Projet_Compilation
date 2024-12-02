@@ -58,7 +58,48 @@ let check_type_scheme :
     let tenv = HopixTypes.bind_type_variables pos env ts in
     Scheme (ts, HopixTypes.internalize_ty tenv ty), tenv
 
-  
+  let lookup_type_scheme_of_constructor' pos constr env =
+    try
+      lookup_type_scheme_of_constructor pos constr env
+    with Unbound (pos, bind) ->
+      Printf.sprintf "Unbound %s." (string_of_binding bind)
+      |> type_error pos
+
+let lookup_type_constructor_of_label' pos label env =
+    try
+      lookup_type_constructor_of_label pos label env
+    with Unbound (pos, bind) ->
+      Printf.sprintf "Unbound %s." (string_of_binding bind)
+      |> type_error pos
+let lookup_type_scheme_of_label' pos label env =
+    try
+      lookup_type_scheme_of_label pos label env
+    with Unbound (pos, bind) ->
+      Printf.sprintf "Unbound %s." (string_of_binding bind)
+      |> type_error pos
+
+
+let instantiate_type_scheme' :
+    Position.t ->
+    HopixTypes.aty_scheme ->
+    HopixTypes.aty list ->
+    HopixTypes.aty
+    = fun pos scheme aty_list ->
+      try
+        instantiate_type_scheme scheme aty_list
+      with
+        InvalidInstantiation {expected = exp; given = giv;} ->
+        Printf.sprintf "Invalid number of types in instantiation: %d given while %d were expected." giv exp
+        |> type_error pos
+
+
+let rec destruct_function_type_nth n = function
+    | ATyArrow (ins, out) when n > 0 ->
+        let ins', out = destruct_function_type_nth (n - 1) out in
+        (ins :: ins', out)
+    | ty ->
+        ([], ty)
+      
 
 let synth_literal : HopixAST.literal -> HopixTypes.aty =
   fun l ->
@@ -109,8 +150,8 @@ let rec synth_expression :
     | TypeAnnotation (e, ty) -> synth_annot env e ty
     | Define (val_def, exp) -> synth_define env val_def exp
     | Variable (id, ty_list) -> synth_var env id ty_list
-    | Tagged (constr, ty_list, exp_list) -> synth_tagged env constr ty_list exp_list pos
-    | Record (lab_list, ty_list) -> failwith "synth_expression_Record"
+    | Tagged (constr, ty_list, exp_list) -> synth_tagged env constr ty_list exp_list
+    | Record (lab_list, ty_list) -> synth_record env lab_list ty_list
     | Field (exp, label, ty_list) -> failwith "synth_expression_Field"
     | Tuple exp_list -> synth_tuple env exp_list
     | Sequence exp_list -> synth_tuple env exp_list
@@ -186,23 +227,79 @@ and synth_var :
           HopixTypes.instantiate_type_scheme ats atl
 
 and synth_tagged :
-      HopixTypes.typing_environment ->
-      HopixAST.constructor Position.located ->
-      HopixAST.ty Position.located list option ->
-      HopixAST.expression Position.located list ->
-      Position.position ->
-      HopixTypes.aty
-      = fun env ct tl el pos ->
-        let act = HopixTypes.lookup_type_scheme_of_constructor (Position.position ct) (Position.value ct) env in
-        match tl with
-        |None -> HopixTypes.instantiate_type_scheme act  []
-        |Some l -> 
-          let atl = List.map (fun ty -> HopixTypes.internalize_ty env ty) l in
-          if List.length atl != List.length el then HopixTypes.type_error pos "wrong type of expression" else
-          List.iteri (fun i exp -> let atexp = synth_expression env exp in
-             check_equal_types (Position.position exp) ~given:atexp ~expected:(List.nth atl i) ) el;
-             HopixTypes.instantiate_type_scheme act atl
+    HopixTypes.typing_environment ->
+    HopixAST.constructor Position.located ->
+    HopixAST.ty Position.located list option ->
+    HopixAST.expression Position.located list ->
+    HopixTypes.aty
+    = fun env constr ty_list exp_list ->
+      match ty_list with
+      | Some ty_list ->
+        let scheme = lookup_type_scheme_of_constructor' (Position.position constr) (Position.value constr) env in
+        let atl =
+          List.map (fun ty -> internalize_ty env ty) ty_list in let aty = 
+           instantiate_type_scheme' (Position.position constr) scheme atl
+        in
+        let (left, result) = destruct_function_type_maximally (Position.position constr) aty in
+        begin
+          try
+            List.iter2 (fun expected e -> check_expression env e expected) left exp_list;
+            result
+          with _ ->
+            let smallest_list = min (List.length exp_list) (List.length left) in
+            let (_, result) = destruct_function_type_nth smallest_list aty in
+            let e = (List.nth exp_list (smallest_list - 1)) in
+            let aty = synth_expression env e in
+            check_equal_types (Position.position e) ~expected:aty ~given:result;
+            aty
+        end
+      | None ->
+        Printf.sprintf "Ill-formed type: type annotation is required for a constructor."
+        |> type_error (Position.position constr)
 
+
+and synth_record :
+    HopixTypes.typing_environment ->
+    (HopixAST.label Position.located * HopixAST.expression Position.located) list ->
+    HopixAST.ty Position.located list option ->
+    HopixTypes.aty
+    = fun env lab_list ty_list ->
+      match ty_list with
+      | Some ty_list ->
+        let (label, _) = List.hd lab_list in
+        let tc, _, label_list =
+          lookup_type_constructor_of_label' (Position.position label) (Position.value label) env
+        in
+        let aty_list = List.map (fun ty -> internalize_ty env ty) ty_list in
+        List.iter (fun (l, _) ->
+            if (not (List.mem (Position.value l) label_list)) then
+              (
+                Printf.sprintf "Ill-formed type: one or multiple elements of the record are missing."
+                |> type_error (Position.position l)
+              )
+          ) lab_list;
+        check_record_expressions env lab_list aty_list;
+        ATyCon (tc, aty_list)
+      | None ->
+        let (_, e) = List.hd lab_list in
+        Printf.sprintf "Ill-formed type: anotation of type required for a variable."
+        |> type_error (Position.position e)
+
+and check_record_expressions :
+    HopixTypes.typing_environment ->
+    (HopixAST.label Position.located * HopixAST.expression Position.located) list ->
+    HopixTypes.aty list ->
+    unit
+    = fun env lab_list aty_list ->
+      List.iter (fun (l, e) ->
+          let scheme =
+            lookup_type_scheme_of_label' (Position.position l) (Position.value l) env
+          in
+          instantiate_type_scheme' (Position.position l) scheme aty_list
+          |> destruct_function_type (Position.position l)
+          |> fun (_, right_aty) -> check_expression env e right_aty;
+        ) lab_list
+      
 and check_expression :
   HopixTypes.typing_environment ->
   HopixAST.expression Position.located ->
