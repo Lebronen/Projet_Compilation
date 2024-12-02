@@ -172,7 +172,9 @@ and synth_apply :
   = fun env e1 e2 ->
     let ate1 = synth_expression env e1 in
     match ate1 with
+    (*On vérifie si l'expression est bien typée*)
     |HopixTypes.ATyArrow (a1, a2) -> check_expression env e2 a1; a2
+    (*Sii l'expression n'est pas une fonction on renvoie une erreur*)
     |_ -> Printf.sprintf "This expression should be a function."
     |> HopixTypes.type_error (Position.position e1)
 
@@ -182,8 +184,11 @@ and synth_annot :
   HopixAST.ty Position.located->
   HopixTypes.aty
   = fun env e ty ->
+    (*On internalise ty en y associant le type correspondant*)
     let aty = HopixTypes.internalize_ty env ty in 
+    (*on vérifie si l'expression est bien typée*)
     check_expression env e aty;
+    (*Sii l'expression est bien typé, on renvoie son type internalisé*)
     aty
 
 and synth_define :
@@ -201,8 +206,11 @@ and synth_let :
     HopixAST.expression Position.located ->
     HopixTypes.aty
     = fun env p e ->
+      (*on synchronise le pattern*)
       let (apy, env2) = synth_pattern env p in
+      (*on synchronise l'expression*)
       let ate = synth_expression env2 e in
+      (*on renvoie le type apy->ate*)
       ATyArrow(apy, ate)
 
 and synth_tuple :
@@ -210,6 +218,7 @@ and synth_tuple :
     HopixAST.expression Position.located list ->
     HopixTypes.aty
     = fun env el ->
+      (*on synchronise chaque élément du tuple*)
       let alist = List.map (fun e -> synth_expression env e) el in
       HopixTypes.ATyTuple alist
 
@@ -219,7 +228,9 @@ and synth_var :
       HopixAST.ty Position.located list option ->
       HopixTypes.aty
       = fun env id tl ->
+        (*On récupère le shéma de type correspondant à l'dentifiant id*)
         let ats = HopixTypes.lookup_type_scheme_of_identifier (Position.position id) (Position.value id) env in
+        (*On instancie le type correspondant au shéma de type ats et à la liste de type ty**)
         match tl with
         |None -> HopixTypes.instantiate_type_scheme ats  []
         |Some l -> 
@@ -235,21 +246,30 @@ and synth_tagged :
     = fun env constr ty_list exp_list ->
       match ty_list with
       | Some ty_list ->
+        (*On récupère le shéma de type correspondant au constructeur constr*)
         let scheme = lookup_type_scheme_of_constructor' (Position.position constr) (Position.value constr) env in
         let atl =
-          List.map (fun ty -> internalize_ty env ty) ty_list in let aty = 
+          (*On internalise chaque type de la liste*)
+          List.map (fun ty -> internalize_ty env ty) ty_list in
+           let aty = 
+            (*On instancie le type correspondant au shéma de type scheme et à la liste de type atl*)
            instantiate_type_scheme' (Position.position constr) scheme atl
         in
-        let (left, result) = destruct_function_type_maximally (Position.position constr) aty in
+        (*On transforme aty en une paire (aty_list, final_type) où pour un type composé :  a->b->c, aty_list = [a,b] et final_type = c*)
+        let (aty_list, final_type) = destruct_function_type_maximally (Position.position constr) aty in
         begin
           try
-            List.iter2 (fun expected e -> check_expression env e expected) left exp_list;
-            result
+            (*Pour chaque expression de la liste exp_list, on vérifie s'il est bien typé avec son aty correspondant *)
+            List.iter2 (fun expected_type e -> check_expression env e expected_type) aty_list exp_list;
+            final_type
           with _ ->
-            let smallest_list = min (List.length exp_list) (List.length left) in
+            let smallest_list = min (List.length exp_list) (List.length aty_list) in
+            (*Pour vérifier si la liste de type a la bonne taille, on "détruit" ses n premiers éléments où n est le minimum entre la taille de 
+               exp_list et de aty_list*)
             let (_, result) = destruct_function_type_nth smallest_list aty in
             let e = (List.nth exp_list (smallest_list - 1)) in
             let aty = synth_expression env e in
+            (*On vérifie ensuite si chaque expression correspond au type associé*)
             check_equal_types (Position.position e) ~expected:aty ~given:result;
             aty
         end
@@ -259,46 +279,66 @@ and synth_tagged :
 
 
 and synth_record :
-    HopixTypes.typing_environment ->
-    (HopixAST.label Position.located * HopixAST.expression Position.located) list ->
-    HopixAST.ty Position.located list option ->
-    HopixTypes.aty
-    = fun env lab_list ty_list ->
-      match ty_list with
-      | Some ty_list ->
-        let (label, _) = List.hd lab_list in
-        let tc, _, label_list =
-          lookup_type_constructor_of_label' (Position.position label) (Position.value label) env
-        in
-        let aty_list = List.map (fun ty -> internalize_ty env ty) ty_list in
-        List.iter (fun (l, _) ->
-            if (not (List.mem (Position.value l) label_list)) then
-              (
-                Printf.sprintf "Ill-formed type: one or multiple elements of the record are missing."
-                |> type_error (Position.position l)
-              )
-          ) lab_list;
-        check_record_expressions env lab_list aty_list;
-        ATyCon (tc, aty_list)
-      | None ->
-        let (_, e) = List.hd lab_list in
-        Printf.sprintf "Ill-formed type: anotation of type required for a variable."
-        |> type_error (Position.position e)
+  HopixTypes.typing_environment -> 
+  (HopixAST.label Position.located * HopixAST.expression Position.located) list -> 
+  HopixAST.ty Position.located list option -> 
+  HopixTypes.aty
+  = fun env le_list ty_list ->
+    match ty_list with
+    (* Si une annotation de type est fournie *)
+    | Some ty_list ->
+      (* On récupère le premier label pour chercher le constructeur de type correspondant *)
+      let (label, _) = List.hd le_list in
+      let tc, _, label_list =
+        lookup_type_constructor_of_label' 
+          (Position.position label)
+          (Position.value label)
+          env
+      in
+      (* On internalise les types *)
+      let aty_list = List.map (fun ty -> internalize_ty env ty) ty_list in
+      (* On vérifie si tous les labels de l'enregistrement sont présents *)
+      List.iter (fun (l, _) ->
+          if not (List.mem (Position.value l) label_list) then
+            (
+              (* Erreur si des champs manquent *)
+              Printf.sprintf "Ill-formed type: one or multiple elements of the record are missing."
+              |> type_error (Position.position l)
+            )
+        ) le_list;
+      (* On vérifie que les expressions associées aux labels ont les bons types *)
+      check_record_expressions env le_list aty_list;
+      (* On retourne le type de l'enregistrement avec son constructeur et les types internes *)
+      ATyCon (tc, aty_list)
+    (* Si aucune annotation n'est fournie *)
+    | None ->
+      (* Erreur : une annotation de type est obligatoire pour les enregistrements *)
+      let (_, e) = List.hd le_list in
+      Printf.sprintf "Ill-formed type: annotation of type required for a variable."
+      |> type_error (Position.position e)
 
 and check_record_expressions :
-    HopixTypes.typing_environment ->
-    (HopixAST.label Position.located * HopixAST.expression Position.located) list ->
-    HopixTypes.aty list ->
+    HopixTypes.typing_environment -> 
+    (HopixAST.label Position.located * HopixAST.expression Position.located) list -> 
+    HopixTypes.aty list -> 
     unit
-    = fun env lab_list aty_list ->
+    = fun env le_list aty_list ->
+      (* Pour chaque paire (label, expression) de l'enregistrement *)
       List.iter (fun (l, e) ->
+          (* Récupère le schéma de type associé au label *)
           let scheme =
-            lookup_type_scheme_of_label' (Position.position l) (Position.value l) env
+            lookup_type_scheme_of_label' 
+              (Position.position l) 
+              (Position.value l) 
+              env 
           in
+          (* Instancie le schéma de type avec les types fournis *)
           instantiate_type_scheme' (Position.position l) scheme aty_list
-          |> destruct_function_type (Position.position l)
-          |> fun (_, right_aty) -> check_expression env e right_aty;
-        ) lab_list
+          |> destruct_function_type (Position.position l) (* Décompose le type de fonction *)
+          |> fun (_, right_aty) -> 
+            (* Vérifie que l'expression a le type attendu *)
+            check_expression env e right_aty;
+        ) le_list
       
 and check_expression :
   HopixTypes.typing_environment ->
