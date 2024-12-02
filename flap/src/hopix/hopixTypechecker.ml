@@ -368,12 +368,46 @@ and check_simple_val :
   HopixAST.expression Position.located ->
   HopixTypes.typing_environment
   = fun env id ts exp ->
-    let ForallTy(tvl, ty) = Position.value ts in
-    let tvl = List.map (fun x -> Position.value x) tvl in
+    let ForallTy(ty_var_list, ty) = Position.value ts in
+    let ty_var_list = List.map (fun x -> Position.value x) ty_var_list in
     let aty = internalize_ty env ty in
     check_expression env exp aty;
-    let scheme = Scheme (tvl, aty) in
+    let scheme = Scheme (ty_var_list, aty) in
     bind_value (Position.value id) scheme env
+
+and check_fun_rec :
+    HopixTypes.typing_environment ->
+    HopixAST.function_definition HopixAST.polymorphic_definition list ->
+    HopixTypes.typing_environment
+    = fun env fun_def_list ->
+      let update_env_with_fun env id ts =
+        match ts with
+        | Some ts ->
+          let ForallTy(ty_var_list, ty) = Position.value ts in
+          let ty_var_list = List.map Position.value ty_var_list in
+          let env_temp = bind_type_variables (Position.position ty) env ty_var_list in
+          let aty = internalize_ty env_temp ty in
+          let scheme = Scheme (ty_var_list, aty) in
+          bind_value (Position.value id) scheme env
+        | None ->
+          type_error (Position.position id) "Il manque le schema de type de la fonction"
+       in 
+      (* On met les fonctions dans l'environnement pour connaitre les types *)
+      let env = List.fold_left (fun env (id, ts, _) -> update_env_with_fun env id ts) env fun_def_list in
+
+      (* On check chacune des fonctions avec le nouvel environnement *)
+      List.iter (fun (_, ts, FunctionDefinition(patt, exp)) ->
+          match ts with
+          | Some ts ->
+            let ForallTy(ty_var_list, ty) = Position.value ts in
+            let ty_var_list = List.map Position.value ty_var_list in
+            let env_temp = bind_type_variables (Position.position ty) env ty_var_list in
+            let aty = internalize_ty env_temp ty in
+            check_exp_fun env_temp patt exp aty
+          | None -> type_error (Position.position patt) "Il manque le schema de type de la fonction"
+        ) fun_def_list;
+      env
+  
 
 and check_value_definition :
       HopixTypes.typing_environment ->
@@ -383,7 +417,7 @@ and check_value_definition :
   match def with 
   | SimpleValue(id, None, exp) -> synth_simple_val env id exp
   | SimpleValue (id, Some ts, exp) -> check_simple_val env id ts exp
-  | RecFunctions fun_list -> failwith "check_value_definition_RecFun"
+  | RecFunctions fun_def_list -> check_fun_rec env fun_def_list
 
 let check_definition env = function
   | DefineValue vdef ->
