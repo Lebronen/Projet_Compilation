@@ -78,7 +78,17 @@ let lookup_type_scheme_of_label' pos label env =
       Printf.sprintf "Unbound %s." (string_of_binding bind)
       |> type_error pos
 
-
+    let result_of_function_type x aty =
+      destruct_function_type (Position.position x) aty
+      |> fun (_, result) -> result
+      
+      let synth_literal :
+        HopixAST.literal -> HopixTypes.aty
+        = fun l ->
+          match l with
+          | LInt _ -> hint
+          | LString _ -> hstring
+          | LChar _ -> hchar
 let instantiate_type_scheme' :
     Position.t ->
     HopixTypes.aty_scheme ->
@@ -152,15 +162,15 @@ let rec synth_expression :
     | Variable (id, ty_list) -> synth_var env id ty_list
     | Tagged (constr, ty_list, exp_list) -> synth_tagged env constr ty_list exp_list
     | Record (lab_list, ty_list) -> synth_record env lab_list ty_list
-    | Field (exp, label, ty_list) -> failwith "synth_expression_Field"
+    | Field (exp, label, ty_list) -> synth_field env exp label ty_list
     | Tuple exp_list -> synth_tuple env exp_list
     | Sequence exp_list -> synth_tuple env exp_list
-    | Fun (FunctionDefinition (patt, exp)) -> failwith "synth_expression_Fun"
+    | Fun (FunctionDefinition (patt, exp)) -> synth_fun env patt exp
     | Ref exp -> synth_expression env exp
-    | Assign (exp1, exp2) -> failwith "synth_expression_Assign"
-    | Read exp -> failwith "synth_expression_Read"
-    | Case (exp, branch_list) -> failwith "synth_expression_Case"
-    | IfThenElse (exp_cond, exp_then, exp_else) -> failwith "synth_expression_IfThenElse"
+    | Assign (exp1, exp2) -> synth_assign env exp1 exp2
+    | Read exp -> synth_read env exp
+    | Case (exp, branch_list) -> synth_case env exp branch_list
+    | IfThenElse (exp_cond, exp_then, exp_else) -> synth_if_then_else env exp_cond exp_then exp_else
     | While(e_cond, e_body) -> failwith "synth_expression_While"
     | For(id, exp_start, exp_end, exp_body) -> failwith "synth_expression_For"
 
@@ -339,7 +349,116 @@ and check_record_expressions :
             (* Vérifie que l'expression a le type attendu *)
             check_expression env e right_aty;
         ) le_list
-      
+
+and synth_field :
+    HopixTypes.typing_environment ->
+    HopixAST.expression Position.located ->
+    HopixAST.label Position.located ->
+    HopixAST.ty Position.located list option ->
+    HopixTypes.aty
+    = fun env expr lab ty_list ->
+      let atexpr = synth_expression env expr in
+      match atexpr with
+    | ATyCon (tc, tc_aty_list) ->
+      (* on récupère le label associé au type_constructor *)
+      let label_list = lookup_fields_of_type_constructor (Position.position expr) tc env in
+      let l = Label (Position.value lab) in
+      (* on vérifie que le label fait bien partie de la liste *)
+      if not (List.mem (Position.value lab) label_list) then
+        Printf.sprintf "Unbound %s." (string_of_binding l)
+        |> type_error (Position.position lab);
+      verify_field_types env expr lab tc_aty_list ty_list
+    | _ ->
+      Printf.sprintf "Ill-formed type: the expression should be a constructor."
+      |> type_error (Position.position expr)
+
+and verify_field_types :
+    HopixTypes.typing_environment ->
+    HopixAST.expression Position.located ->
+    HopixAST.label Position.located ->
+    HopixTypes.aty list ->
+    HopixAST.ty Position.located list option ->
+    HopixTypes.aty =
+    fun env e label tc_aty_list ty_list ->
+    let scheme =
+      lookup_type_scheme_of_label' (Position.position label) (Position.value label) env
+    in
+    let Scheme (_, aty) = scheme in
+    match ty_list with
+    | Some ty_list ->
+      let aty_list' = List.map (fun ty -> internalize_ty env ty) ty_list in
+      (* on vérifie que type_list a le même type que la liste de constructeurs *)
+      List.iter2 (fun exp g ->
+          check_equal_types (Position.position e) ~expected:exp ~given:g
+        ) tc_aty_list aty_list';
+      instantiate_type_scheme' (Position.position label) scheme tc_aty_list
+      |> result_of_function_type label
+    | None ->
+      result_of_function_type label aty  
+
+and synth_fun :
+      HopixTypes.typing_environment ->
+      HopixAST.pattern Position.located ->
+      HopixAST.expression Position.located ->
+      HopixTypes.aty
+      = fun env pat expr ->
+        let (atpat, nenv) = synth_pattern env pat in 
+        let atexpr = synth_expression nenv expr in
+        ATyArrow (atpat, atexpr)
+
+and synth_assign :
+      HopixTypes.typing_environment ->
+      HopixAST.expression Position.located ->
+      HopixAST.expression Position.located ->
+      HopixTypes.aty
+      = fun env expr1 expr2 ->
+        let expr1_aty =
+        synth_expression env expr1
+        |> destruct_reference_type (Position.position expr1)
+      in
+      check_expression env expr2 expr1_aty;
+      hunit
+
+and synth_read :
+    HopixTypes.typing_environment ->
+    HopixAST.expression Position.located ->
+    HopixTypes.aty
+    = fun env e ->
+      let e_aty = synth_expression env e in
+      destruct_reference_type (Position.position e) e_aty
+
+and synth_case :
+    HopixTypes.typing_environment ->
+    HopixAST.expression Position.located ->
+    HopixAST.branch Position.located list ->
+    HopixTypes.aty
+    = fun env e branch_list ->
+      let t' = synth_expression env e in
+      (* on match le type de chaque branche avec celui de la première *)
+      let Branch (_, e') = (Position.value (List.hd branch_list)) in
+      let first_branch_aty = synth_expression env e' in
+      List.iter (fun b ->
+          let Branch (p, e) = (Position.value b) in
+          let env = check_pattern env p t' in
+          check_expression env e first_branch_aty;
+      ) branch_list;
+      first_branch_aty
+
+and synth_if_then_else :
+    HopixTypes.typing_environment ->
+    HopixAST.expression Position.located ->
+    HopixAST.expression Position.located ->
+    HopixAST.expression Position.located ->
+    HopixTypes.aty
+    = fun env e_cond e_true e_false ->
+      let aty_cond = synth_expression env e_cond in
+      check_equal_types (Position.position e_cond) ~expected:hbool ~given:aty_cond;
+      let aty_true = synth_expression env e_cond in
+      check_equal_types (Position.position e_true) ~expected:hunit ~given:aty_true;
+      let aty_false = synth_expression env e_cond in
+      check_equal_types (Position.position e_false) ~expected:hunit ~given:aty_false;
+      hunit
+
 and check_expression :
   HopixTypes.typing_environment ->
   HopixAST.expression Position.located ->
