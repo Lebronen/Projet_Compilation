@@ -42,6 +42,11 @@ let rec check_pattern_linearity
   | PTaggedValue (_, _, patt) -> List.fold_left check_pattern_linearity vars patt
   | PRecord (rec_list, _) -> List.fold_left (fun acc (_, pat) -> check_pattern_linearity acc pat) vars rec_list
   
+  let rec check_pattern_linearity_tuple :
+  identifier list -> pattern Position.located list -> identifier list
+  = fun vars patterns ->
+  List.fold_left (fun acc pat -> check_pattern_linearity acc pat) vars patterns
+
   
   (** Type-checking code *)
 let locate_tvar tv = 
@@ -139,7 +144,13 @@ let rec check_pattern :
       patt_list
   | PTaggedValue (constr, ty_list, patt) -> failwith "check_pattern_PTaggedValue"
   | PRecord (lab_list, ty_list) -> failwith "check_pattern_PRecord"
-  | PTuple patt_list -> failwith "check_pattern_PTuple"
+  | PTuple patt_list ->  
+    destruct_product_type (Position.position pat) expected
+  |> let _ = check_pattern_linearity [] pat in
+  List.fold_left2 (fun env p aty ->
+      check_pattern env p aty
+    ) env patt_list
+
 
 and synth_pattern :
       HopixTypes.typing_environment ->
