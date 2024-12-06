@@ -125,39 +125,109 @@ let synth_literal : HopixAST.literal -> HopixTypes.aty =
 
 
 let rec check_pattern :
-          HopixTypes.typing_environment ->
-          HopixAST.pattern Position.located ->
-          HopixTypes.aty ->
-          HopixTypes.typing_environment
-  = fun env Position.({ value = p; position = pos; } as pat) expected ->
-  match p with
-  | PWildcard -> env
-  | PLiteral l -> check_equal_types pos ~given:(synth_literal l.value) ~expected:expected; env
-  | PVariable x -> bind_value (Position.value x) (Scheme ([], expected)) env
-  | PTypeAnnotation (patt, ty) -> 
-    let aty = internalize_ty env ty in
-    check_pattern env patt aty 
-  | POr patt_list | PAnd patt_list -> 
-    List.fold_left (fun     env_acc pat' -> 
-      check_pattern env_acc pat' expected)
-      env
-      patt_list
-  | PTaggedValue (constr, ty_list, patt) -> failwith "check_pattern_PTaggedValue"
-  | PRecord (lab_list, ty_list) -> failwith "check_pattern_PRecord"
-  | PTuple patt_list ->  
-    destruct_product_type (Position.position pat) expected
-  |> let _ = check_pattern_linearity [] pat in
-  List.fold_left2 (fun env p aty ->
-      check_pattern env p aty
-    ) env patt_list
-
-
-and synth_pattern :
       HopixTypes.typing_environment ->
       HopixAST.pattern Position.located ->
-      HopixTypes.aty * HopixTypes.typing_environment
-  = fun env Position.{ value = p; position = pos; } ->
-  failwith "Students! This is your job! (synth_pattern)"
+      HopixTypes.aty ->
+      HopixTypes.typing_environment
+    = fun env Position.({ value = p; position = pos; } as pat) expected ->
+  match p with
+    | PWildcard -> env
+    | PLiteral l -> check_equal_types pos ~given:(synth_literal l.value) ~expected:expected; env
+    | PVariable x -> bind_value (Position.value x) (monomorphic_type_scheme expected) env
+    | PAnd patt_list ->
+      let env' = List.fold_left (fun env_acc p -> check_pattern env_acc p expected) env patt_list in
+      env'
+    | POr patt_list ->
+      let env' = List.fold_left (fun env_acc p -> check_pattern env_acc p expected) env patt_list in
+      env'
+    | PTuple patt_list -> 
+      destruct_product_type pos expected
+        |> List.fold_left2 (fun env p aty ->
+            check_pattern env p aty) env patt_list
+
+    | PTaggedValue (constr, type_list_opt, patt_list) ->
+      let constr_type = lookup_type_scheme_of_constructor pos (Position.value constr) env in
+      let type_list =
+        match type_list_opt with
+        | Some tl -> List.map (fun ty -> internalize_ty env ty) tl
+        | None -> type_error pos "Il manque le type du constr"
+      in
+      let inst_type = instantiate_type_scheme constr_type type_list in
+      check_equal_types pos ~given:inst_type ~expected:expected;
+      List.fold_left2 (fun env_acc pat' expected_type ->
+        check_pattern env_acc pat' expected_type) env patt_list type_list
+
+    | PRecord (record_fields, type_list_opt) ->
+      let _ =
+        match type_list_opt with
+        | Some tl -> tl
+        | None -> type_error pos "Il manque les types pour le Record"
+      in
+      let field_names, field_patterns = List.split record_fields in
+      let _ = check_pattern_linearity_tuple [] field_patterns in
+      let field_types, env' = List.fold_left
+          (fun (types, env_acc) (field_name, field_pattern) ->
+              let field_type, env'' = synth_pattern env_acc field_pattern in
+              ((field_name, field_type) :: types, env''))
+          ([], env)
+          (List.combine field_names field_patterns)
+      in
+      let record_type = ATyCon (TCon "record", (List.map snd field_types)) in
+      check_equal_types pos ~expected:record_type ~given:expected;
+      env'
+      | _ -> let (aty, env') = synth_pattern env pat in
+      check_equal_types pos ~expected:expected ~given:aty;
+      env'
+
+and synth_pattern :
+  HopixTypes.typing_environment ->
+  HopixAST.pattern Position.located ->
+  HopixTypes.aty * HopixTypes.typing_environment
+  = fun env (Position.{ value = p; position = pos; } as p') ->
+    match p with
+    | PWildcard -> type_error pos "Error PWildcard"
+    | PVariable _ -> type_error pos "Error PVariable"
+    | PRecord(_, _) -> type_error pos "Error PRecord"
+    | POr _ -> type_error pos "Error POr"
+    | PAnd _ -> type_error pos "Error PAnd"
+    | PLiteral l -> (synth_literal (Position.value l), env)
+
+    | PTypeAnnotation (p, ty) ->
+      let expected_type = internalize_ty env ty in
+      let env = check_pattern env p expected_type in
+      (expected_type, env)
+    | PTaggedValue(constructor, type_list_opt, pats) ->
+      let constructor_type = lookup_type_scheme_of_constructor' pos (Position.value constructor) env in
+      let inst_type = instantiate_type_scheme' pos constructor_type [] in
+      let (pat_types, env') = List.fold_left
+          (fun (types, env_acc) pat' ->
+              let pat_type, env'' = synth_pattern env_acc pat' in
+              (pat_type :: types, env''))
+          ([], env)
+          pats
+      in
+      let type_list =
+        match type_list_opt with
+        | Some tl -> List.map (fun ty -> internalize_ty env ty) tl
+        | None -> type_error pos "Il manque le type du constr"
+      in
+      List.iter2
+          (fun expected_type given_type ->
+              check_equal_types pos ~expected:expected_type ~given:given_type)
+          type_list
+          pat_types;
+
+      (inst_type, env')
+
+    
+    | PTuple pl ->  let tuple_types, env' = List.fold_left
+                        (fun (types, env_acc) p' ->
+                            let p_type, env'' = synth_pattern env_acc p' in
+                            (p_type :: types, env''))
+                        ([], env)
+                        pl
+      in
+      (ATyTuple (List.rev tuple_types), env')
 
 let rec synth_expression :
   HopixTypes.typing_environment ->
