@@ -559,7 +559,6 @@ and interpret_for environment memory x exp_start exp_end exp_body =
   in
   loop (Environment.bind environment x.value start_val) start_val
 
-
 (** This function returns the difference between two runtimes. *)
 and extract_observable runtime runtime' =
   let rec substract new_environment env env' =
