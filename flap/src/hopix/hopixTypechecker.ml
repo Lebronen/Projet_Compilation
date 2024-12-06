@@ -142,22 +142,110 @@ let rec check_pattern :
       check_pattern env_acc pat' expected)
       env
       patt_list
-  | PTaggedValue (constr, ty_list, patt) -> failwith "check_pattern_PTaggedValue"
-  | PRecord (lab_list, ty_list) -> failwith "check_pattern_PRecord"
+    
+  | PTaggedValue (constr, ty_list, patt) -> 
+     (* constructor est le constructeur associé au motif étiqueté *)
+      (* type_list_opt est une option de liste de types correspondants aux sous-motifs *)
+      let constructor_type = lookup_type_scheme_of_constructor' pos (Position.value constr) env in
+      let _ = check_pattern_linearity_tuple [] patt in
+      (* Vérifie les sous-motifs et accumule l'environnement *)
+      let type_list =
+        match ty_list with
+        | Some tl -> List.map (fun ty -> internalize_ty env ty) tl
+        | None -> type_error pos "Missing type annotation for tagged value subpatterns."
+      in
+   let inst_type = instantiate_type_scheme' pos constructor_type type_list in
+   check_equal_types pos ~expected:inst_type ~given:expected;
+   (* Vérifie chaque sous-motif avec son type correspondant *)
+    List.fold_left2
+    (fun env_acc pat' expected_type ->
+      check_pattern env_acc pat' expected_type)
+    env
+    patt
+    type_list
+  | PRecord (lab_list, ty_list) -> 
+    let _ =
+      match ty_list with
+      | Some tl -> tl
+      | None -> type_error pos "Missing type annotation for record fields."
+    in
+    (* On sépare les champs et les types pour les utiliser correctement dans List.combine *)
+    let field_names, field_patterns = List.split lab_list in
+    let _ = check_pattern_linearity_tuple [] field_patterns in
+    let field_types, env' = List.fold_left
+        (fun (types, env_acc) (field_name, field_pattern) ->
+            let field_type, env'' = synth_pattern env_acc field_pattern in
+            ((field_name, field_type) :: types, env''))
+        ([], env)
+        (List.combine field_names field_patterns)
+    in
+    let record_type = ATyCon (TCon "record", (List.map snd field_types)) in
+    check_equal_types pos ~expected:record_type ~given:expected;
+    env'
+
   | PTuple patt_list ->  
     destruct_product_type (Position.position pat) expected
-  |> let _ = check_pattern_linearity [] pat in
+  |> let _ = check_pattern_linearity_tuple [] patt_list in
   List.fold_left2 (fun env p aty ->
       check_pattern env p aty
     ) env patt_list
+  
 
 
 and synth_pattern :
-      HopixTypes.typing_environment ->
-      HopixAST.pattern Position.located ->
-      HopixTypes.aty * HopixTypes.typing_environment
-  = fun env Position.{ value = p; position = pos; } ->
-  failwith "Students! This is your job! (synth_pattern)"
+HopixTypes.typing_environment ->
+HopixAST.pattern Position.located ->
+HopixTypes.aty * HopixTypes.typing_environment
+= fun env (Position.{ value = p; position = pos; } as p') ->
+  match p with
+  | PWildcard -> type_error pos "Error PWildcard"
+  | PLiteral l -> (synth_literal (Position.value l), env)
+  | PVariable id -> type_error pos "Error PVariable"
+  | PTypeAnnotation (p, ty) ->
+    let expected_type = internalize_ty env ty in
+    let env = check_pattern env p expected_type in
+    (expected_type, env)
+  | PTaggedValue(constructor, type_list_opt, pats) ->
+  (* constructor est le constructeur associé au motif étiqueté *)
+    (* type_list_opt est une option de liste de types correspondants aux sous-motifs *)
+    let constructor_type = lookup_type_scheme_of_constructor' pos (Position.value constructor) env in
+    let inst_type = instantiate_type_scheme' pos constructor_type [] in
+
+    (* Synthétise les types des sous-motifs *)
+    let (pat_types, env') = List.fold_left
+        (fun (types, env_acc) pat' ->
+            let pat_type, env'' = synth_pattern env_acc pat' in
+            (pat_type :: types, env''))
+        ([], env)
+        pats
+    in
+
+    (* Vérifie que les types des sous-motifs correspondent à ceux spécifiés dans type_list_opt *)
+    let type_list =
+      match type_list_opt with
+      | Some tl -> List.map (fun ty -> internalize_ty env ty) tl
+      | None -> type_error pos "Missing type annotation for tagged value subpatterns."
+    in
+    List.iter2
+        (fun expected_type given_type ->
+            check_equal_types pos ~expected:expected_type ~given:given_type)
+        type_list
+        pat_types;
+
+    (inst_type, env')
+
+  | PRecord(_, _) -> type_error pos "Error PRecord"
+  | PTuple pl ->  let tuple_types, env' = List.fold_left
+                      (fun (types, env_acc) p' ->
+                         let p_type, env'' = synth_pattern env_acc p' in
+                         (p_type :: types, env''))
+                      ([], env)
+                      pl
+    in
+    (ATyTuple (List.rev tuple_types), env')
+  | POr _ -> type_error pos "Error POr"
+  | PAnd _ -> type_error pos "Error PAnd"
+  | _ -> failwith "Error not Patterns"
 
 let rec synth_expression :
   HopixTypes.typing_environment ->
@@ -182,8 +270,8 @@ let rec synth_expression :
     | Read exp -> synth_read env exp
     | Case (exp, branch_list) -> synth_case env exp branch_list
     | IfThenElse (exp_cond, exp_then, exp_else) -> synth_if_then_else env exp_cond exp_then exp_else
-    | While(e_cond, e_body) -> failwith "synth_expression_While"
-    | For(id, exp_start, exp_end, exp_body) -> failwith "synth_expression_For"
+    | While(e_cond, e_body) -> synth_while env e_cond e_body
+    | For(id, exp_start, exp_end, exp_body) -> synth_for env id exp_start exp_end exp_body
 
 and synth_apply : 
   HopixTypes.typing_environment ->
@@ -196,7 +284,7 @@ and synth_apply :
     (*On vérifie si l'expression est bien typée*)
     |HopixTypes.ATyArrow (a1, a2) -> check_expression env e2 a1; a2
     (*Sii l'expression n'est pas une fonction on renvoie une erreur*)
-    |_ -> Printf.sprintf "This expression should be a function."
+    |_ -> Printf.sprintf "This expression has type int which should be a function type."
     |> HopixTypes.type_error (Position.position e1)
 
 and synth_annot : 
@@ -469,6 +557,36 @@ and synth_if_then_else :
       let aty_false = synth_expression env e_cond in
       check_equal_types (Position.position e_false) ~expected:hunit ~given:aty_false;
       hunit
+
+and synth_for :
+    HopixTypes.typing_environment ->
+    HopixAST.identifier Position.located ->
+    HopixAST.expression Position.located ->
+    HopixAST.expression Position.located ->
+    HopixAST.expression Position.located ->
+    HopixTypes.aty
+    = fun env id e_start e_end e_body ->
+    let start_type = synth_expression env e_start in
+    check_equal_types (Position.position e_start) ~expected:hint ~given:start_type;
+    let end_type = synth_expression env e_end in
+    check_equal_types (Position.position e_end) ~expected:hint ~given:end_type;
+  
+    (*Ajout de l'id au contexte avec le type hint*)
+    let env' = bind_value (Position.value id) (Scheme ([], hint)) env in
+  
+    let body_type = synth_expression env' e_body in
+    check_equal_types (Position.position e_body) ~expected:hunit ~given:body_type;
+    hunit
+
+and synth_while :
+    HopixTypes.typing_environment ->
+    HopixAST.expression Position.located ->
+    HopixAST.expression Position.located ->
+    HopixTypes.aty
+    = fun env e_cond e_body ->
+    let aty_cond = synth_expression env e_cond in
+    check_equal_types (Position.position e_cond) ~expected:hbool ~given:aty_cond;
+    synth_expression env e_body;
 
 and check_expression :
   HopixTypes.typing_environment ->
