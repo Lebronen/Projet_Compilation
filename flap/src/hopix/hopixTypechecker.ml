@@ -35,7 +35,7 @@ let rec check_pattern_linearity
         type_error position "The variable x has already appeared in this pattern."
       else
         x :: vars
-    | PRecord(record_fields, ty_list) ->
+    | PRecord(record_fields, _) ->
       List.fold_left (fun acc (_, pat) ->
         check_pattern_linearity acc pat
       ) vars record_fields
@@ -49,11 +49,11 @@ let rec check_pattern_linearity
       ) vars pat
     | _ -> failwith "not implemented yet"
 
-
+(* 
 let rec check_pattern_linearity_tuple
     : identifier list -> pattern Position.located list -> identifier list
   = fun vars patterns ->
-    List.fold_left check_pattern_linearity vars patterns
+    List.fold_left check_pattern_linearity vars patterns *)
   
   let rec check_pattern_linearity_tuple :
   identifier list -> pattern Position.located list -> identifier list
@@ -287,9 +287,9 @@ let rec synth_expression :
     | Record (lab_list, ty_list) -> synth_record env lab_list ty_list
     | Field (exp, label, ty_list) -> synth_field env exp label ty_list
     | Tuple exp_list -> synth_tuple env exp_list
-    | Sequence exp_list -> synth_tuple env exp_list
+    | Sequence exp_list -> synth_sequence env exp_list
     | Fun (FunctionDefinition (patt, exp)) -> synth_fun env patt exp
-    | Ref exp -> synth_expression env exp
+    | Ref exp -> href (synth_expression env exp)
     | Assign (exp1, exp2) -> synth_assign env exp1 exp2
     | Read exp -> synth_read env exp
     | Case (exp, branch_list) -> synth_case env exp branch_list
@@ -354,6 +354,20 @@ and synth_tuple :
       (*on synchronise chaque élément du tuple*)
       let alist = List.map (fun e -> synth_expression env e) el in
       HopixTypes.ATyTuple alist
+
+and synth_sequence :
+    HopixTypes.typing_environment ->
+    HopixAST.expression Position.located list ->
+    HopixTypes.aty
+    = fun env e_list ->
+      match e_list with
+      | []  -> hunit
+      | [e] -> synth_expression env e
+      | e::e_list ->
+        check_expression env e hunit;
+        synth_sequence env e_list
+  
+
 
 and synth_var :
       HopixTypes.typing_environment ->
@@ -583,24 +597,24 @@ and synth_if_then_else :
       hunit
 
 and synth_for :
-    HopixTypes.typing_environment ->
-    HopixAST.identifier Position.located ->
-    HopixAST.expression Position.located ->
-    HopixAST.expression Position.located ->
-    HopixAST.expression Position.located ->
-    HopixTypes.aty
-    = fun env id e_start e_end e_body ->
-    let start_type = synth_expression env e_start in
-    check_equal_types (Position.position e_start) ~expected:hint ~given:start_type;
-    let end_type = synth_expression env e_end in
-    check_equal_types (Position.position e_end) ~expected:hint ~given:end_type;
-  
-    (*Ajout de l'id au contexte avec le type hint*)
-    let env' = bind_value (Position.value id) (Scheme ([], hint)) env in
-  
-    let body_type = synth_expression env' e_body in
-    check_equal_types (Position.position e_body) ~expected:hunit ~given:body_type;
-    hunit
+HopixTypes.typing_environment ->
+  HopixAST.identifier Position.located ->
+  HopixAST.expression Position.located ->
+  HopixAST.expression Position.located ->
+  HopixAST.expression Position.located ->
+  HopixTypes.aty
+  = fun env id e_start e_end e_body ->
+  let start_type = synth_expression env e_start in
+  check_equal_types (Position.position e_start) ~expected:hint ~given:start_type;
+  let end_type = synth_expression env e_end in
+  check_equal_types (Position.position e_end) ~expected:hint ~given:end_type;
+
+  (*Ajout de l'id au contexte avec le type hint*)
+  let env' = bind_value (Position.value id) (Scheme ([], hint)) env in
+
+  let body_type = synth_expression env' e_body in
+  check_equal_types (Position.position e_body) ~expected:hunit ~given:body_type;
+  hunit
 
 and synth_while :
     HopixTypes.typing_environment ->
@@ -637,7 +651,9 @@ and check_exp_fun :
       let env = check_pattern env patt t in
       check_expression env exp t';
     | _ ->
-      HopixTypes.type_error (Position.position patt) "Ill-formed type: This expression is not a lambda function."
+      Printf.sprintf "Ill-formed type: This expression is not a lambda function."
+      |> type_error (Position.position patt)
+
       
 
 and check_exp_define :
@@ -647,8 +663,8 @@ and check_exp_define :
   HopixTypes.aty ->
   unit
   = fun env val_def exp expected ->
-    let env2 = check_value_definition env val_def in
-    check_expression env2 exp expected
+    let env = check_value_definition env val_def in
+    check_expression env exp expected;
 
 and check_exp_case :
   HopixTypes.typing_environment ->
@@ -664,15 +680,18 @@ and check_exp_case :
         check_expression env exp expected;
     ) branch_list
 
-and synth_simple_val :
-  HopixTypes.typing_environment ->
-  HopixAST.identifier Position.located ->
-  HopixAST.expression Position.located ->
-  HopixTypes.typing_environment
-  = fun env id exp ->
-    let aty = synth_expression env exp in
-    bind_value (Position.value id) (Scheme ([], aty)) env
-
+    and synth_simple_val :
+    HopixTypes.typing_environment ->
+    HopixAST.identifier Position.located ->
+    HopixAST.expression Position.located ->
+    HopixTypes.typing_environment
+    = fun env id e ->
+      let scheme =
+        synth_expression env e
+        |> generalize_type env
+      in
+      bind_value (Position.value id) scheme env
+  
 and check_simple_val :
   HopixTypes.typing_environment ->
   HopixAST.identifier Position.located ->
@@ -692,31 +711,35 @@ and check_fun_rec :
     HopixAST.function_definition HopixAST.polymorphic_definition list ->
     HopixTypes.typing_environment
     = fun env fun_def_list ->
-      let update_env_with_fun env id ts =
-        match ts with
-        | Some ts ->
-          let ForallTy(ty_var_list, ty) = Position.value ts in
-          let ty_var_list = List.map Position.value ty_var_list in
-          let env_temp = bind_type_variables (Position.position ty) env ty_var_list in
-          let aty = internalize_ty env_temp ty in
-          let scheme = Scheme (ty_var_list, aty) in
-          bind_value (Position.value id) scheme env
-        | None ->
-          type_error (Position.position id) "Il manque le schema de type de la fonction"
-       in 
-      (* On met les fonctions dans l'environnement pour connaitre les types *)
-      let env = List.fold_left (fun env (id, ts, _) -> update_env_with_fun env id ts) env fun_def_list in
-
-      (* On check chacune des fonctions avec le nouvel environnement *)
-      List.iter (fun (_, ts, FunctionDefinition(patt, exp)) ->
+      let env =
+        List.fold_left (fun env (id, ts, _) ->
+            match ts with
+            | Some ts ->
+              let ForallTy(tvl, ty) = Position.value ts in
+              (* each type_variable needs to be bound to the environment *)
+              let tvl = List.map (fun x -> Position.value x) tvl in
+              (* we bind the type_variable list to a temporary environment
+                 to be able to internalize the provided type *)
+              let env' = bind_type_variables (Position.position ty) env tvl in
+              let aty = internalize_ty env' ty in
+              let scheme = Scheme (tvl, aty) in
+              bind_value (Position.value id) scheme env
+            | None ->
+              Printf.sprintf "Ill-formed type: type annotation is required for a recursive function."
+              |> type_error (Position.position id)
+          ) env fun_def_list
+      in
+      (* checks that each recursive function is correctly typed and
+         bind the type_variable list to the function environment *)
+      List.iter (fun (_, ts, FunctionDefinition(p, e)) ->
           match ts with
           | Some ts ->
-            let ForallTy(ty_var_list, ty) = Position.value ts in
-            let ty_var_list = List.map Position.value ty_var_list in
-            let env_temp = bind_type_variables (Position.position ty) env ty_var_list in
-            let aty = internalize_ty env_temp ty in
-            check_exp_fun env_temp patt exp aty
-          | None -> type_error (Position.position patt) "Il manque le schema de type de la fonction"
+            let ForallTy(tvl, ty) = Position.value ts in
+            let tvl = List.map (fun x -> Position.value x) tvl in
+            let env = bind_type_variables (Position.position ty) env tvl in
+            let aty = internalize_ty env ty in
+            check_exp_fun env p e aty;
+          | None -> ()
         ) fun_def_list;
       env
   
