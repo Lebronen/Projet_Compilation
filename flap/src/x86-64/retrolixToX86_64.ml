@@ -33,6 +33,7 @@ let rsp = `Reg X86_64_Architecture.RSP
 let rbp = `Reg X86_64_Architecture.RBP
 let rdi = `Reg X86_64_Architecture.RDI
 
+let r15 = `Reg X86_64_Architecture.R15
 (** [align n b] returns the smallest multiple of [b] larger than [n]. *)
 let align n b =
   let m = n mod b in
@@ -502,19 +503,28 @@ module InstructionSelector : InstructionSelector =
     open T
 
     let mov ~(dst : dst) ~(src : src) =
-      failwith "Students! This is your job!"
+      match dst, src with
+      | `Reg _, _ | _, `Reg _ ->
+        [Instruction (movq ~src:src ~dst:dst)]
+      | _ ->
+        [Instruction (movq ~src:src ~dst:r15)] @
+        [Instruction (movq ~src:r15 ~dst:dst)]
 
     let bin ins ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (ins ~src:srcr ~dst:dst)]
 
     let add ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (addq ~src:srcr ~dst:dst)]
 
     let sub ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (subq ~src:srcr ~dst:dst)]
 
     let mul ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (imulq ~src:srcr ~dst:dst)]
 
     let div ~dst ~srcl ~srcr =
       failwith "Students! This is your job!"
