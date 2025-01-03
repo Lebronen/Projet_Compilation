@@ -579,8 +579,36 @@ module FrameManager(IS : InstructionSelector) : FrameManager =
       (* Student! Implement me! *)
       { param_count = 0; locals_space = 0; stack_map = S.IdMap.empty; }
 
-    let location_of fd id =
-      failwith "FrameManager LocationOf"
+     let location_of fd id =
+  let create_addr offset base =
+    let offset = Some offset in
+    let base = Some base in
+    let idx = None in
+    if offset <> None then
+      if idx <> None then
+        if base <> None then
+          T.addr ~offset:(Option.get offset) ~idx:(Option.get idx) ~base:(Option.get base) ()
+        else
+          T.addr ~offset:(Option.get offset) ~idx:(Option.get idx) ()
+      else if base <> None then
+        T.addr ~offset:(Option.get offset) ~base:(Option.get base) ()
+      else
+        T.addr ~offset:(Option.get offset) ()
+    else if idx <> None then
+      if base <> None then
+        T.addr ~idx:(Option.get idx) ~base:(Option.get base) ()
+      else
+        T.addr ~idx:(Option.get idx) ()
+    else if base <> None then
+      T.addr ~base:(Option.get base) ()
+    else
+      T.addr ()
+  in
+  if S.IdMap.mem id fd.stack_map then
+    create_addr (T.Lit (S.IdMap.find id fd.stack_map)) (X86_64_Architecture.RBP)
+  else
+    create_addr (T.Lab (data_label_of_global id)) (X86_64_Architecture.RIP)
+
 
     let function_prologue fd =
       (* Student! Implement me! *)
