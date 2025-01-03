@@ -557,7 +557,32 @@ module InstructionSelector : InstructionSelector =
       cmp_instr @ [Instruction (jccl ~cc ~tgt:ll); Instruction (jmpl ~tgt:lr)]
 
     let switch ?default ~discriminant ~cases () =
-      failwith "Instruction Switch"
+      (* Verifie si le descriminant est hors limite de cases, si oui on saute à default *)
+      let bounds_check =
+        let num_cases = Array.length cases in
+        [
+          Instruction (cmpq ~src1:(liti (num_cases - 1)) ~src2:discriminant);
+          Instruction (jccl ~cc:G ~tgt:(Option.value ~default:(fresh_label ()) default));
+        ]
+      in
+    
+      (* On ajoute les comparaisons de discriminant aux cases dans instr *)
+      let instrs = ref [] in
+      Array.iteri (fun i case ->
+        instrs := !instrs @
+          [Instruction (cmpq ~src1:discriminant ~src2:(liti i))] @
+          [Instruction (jccl ~cc:E ~tgt:case)]
+      ) cases;
+    
+      (* Instructions par défaut *)
+      let default_instr =
+        match default with
+        | Some l -> [Instruction (jmpl ~tgt:l)]
+        | None -> []
+      in
+    
+      (* instrs inversé pour gagné en complexité *)
+      bounds_check @ !instrs @ default_instr
 
   end
 
