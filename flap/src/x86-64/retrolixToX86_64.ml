@@ -542,8 +542,21 @@ module InstructionSelector : InstructionSelector =
       mov ~src:srcl ~dst:dst @
       [Instruction (orq ~src:srcr ~dst:dst)]
 
-    let conditional_jump ~cc ~srcl ~srcr ~ll ~lr =
-      failwith "Instruction CondiJump"
+      let conditional_jump ~cc ~srcl ~srcr ~ll ~lr =
+        let cmp_instr =
+          match srcl, srcr with
+          | `Reg _, _ | _, `Reg _ -> [Instruction (cmpq ~src1:srcr ~src2:srcl)]
+          | _ ->
+             if srcl <> srcr then  
+              (* On regarde si les deux sont différents avant d'appeler l'instruction*)
+              [Instruction (movq ~src:srcl ~dst:r15);
+               Instruction (cmpq ~src1:srcr ~src2:r15)]
+            else []
+        in
+    
+        cmp_instr @ [Instruction (jccl ~cc ~tgt:ll); Instruction (jmpl ~tgt:lr)]
+      
+      
 
     let switch ?default ~discriminant ~cases () =
       failwith "Instruction Switch"
