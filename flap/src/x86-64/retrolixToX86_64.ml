@@ -568,7 +568,7 @@ module InstructionSelector : InstructionSelector =
       let instrs = ref [] in
       Array.iteri (fun i case ->
         instrs := !instrs @
-          [Instruction (cmpq ~src1:discriminant ~src2:(liti i))] @
+          [Instruction (cmpq ~src1:(liti i) ~src2:discriminant)] @
           [Instruction (jccl ~cc:E ~tgt:case)]
       ) cases;
     
