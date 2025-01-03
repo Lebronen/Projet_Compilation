@@ -32,6 +32,7 @@ let scratch = `Reg scratchr
 let rsp = `Reg X86_64_Architecture.RSP
 let rbp = `Reg X86_64_Architecture.RBP
 let rdi = `Reg X86_64_Architecture.RDI
+let rax = `Reg X86_64_Architecture.RAX
 
 let r15 = `Reg X86_64_Architecture.R15
 (** [align n b] returns the smallest multiple of [b] larger than [n]. *)
@@ -527,13 +528,19 @@ module InstructionSelector : InstructionSelector =
       [Instruction (imulq ~src:srcr ~dst:dst)]
 
     let div ~dst ~srcl ~srcr =
-      failwith "Instruction Div"
+      mov ~src:srcl ~dst:rax
+      @ [Instruction cqto]
+      @ mov ~src:srcr ~dst:r15
+      @ [Instruction (idivq ~src:r15)]
+      @ mov ~dst ~src:rax
 
     let andl ~dst ~srcl ~srcr =
-      failwith "Instruction AndL"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (andq ~src:srcr ~dst:dst)]
 
     let orl ~dst ~srcl ~srcr =
-      failwith "Instruction OrL"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (orq ~src:srcr ~dst:dst)]
 
     let conditional_jump ~cc ~srcl ~srcr ~ll ~lr =
       failwith "Instruction CondiJump"
