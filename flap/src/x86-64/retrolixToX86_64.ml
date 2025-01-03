@@ -619,7 +619,34 @@ module FrameManager(IS : InstructionSelector) : FrameManager =
       []
 
     let call fd ~kind ~f ~args =
-      failwith "FrameManager call"
+      let push_args = let plist = 
+        (* on push les arguments sur la pile*)
+        List.map (fun arg -> T.Instruction (T.pushq ~src:arg)) args
+      in List.rev plist
+    in
+    let deallocate_args =
+      (* on clean la pile en désallouant les arguments utilisés  *)
+      if (List.length args > 0) then
+        [T.Instruction (T.addq ~src:(T.liti (8*(List.length args))) ~dst:rsp)]
+      else
+        []
+      in
+      let move_stack_pointer instr = 
+        [T.Instruction (instr ~src:(T.liti 8) ~dst:rsp)]
+        in
+        let (move_down, move_up) =
+          if ((List.length args) mod 2 = 1) then
+            move_stack_pointer T.subq,
+            move_stack_pointer T.addq
+          else
+            [], []
+        in
+        (* on commence par descendre la pointeur de la pile pour allouer de l'espace *)
+        move_down @
+        push_args @ [T.Instruction (T.calldi ~tgt:f)] @ deallocate_args
+        (* puis on remonte le pointeur de pile après l'appel *)
+        @ move_up
+
 
   end
 
