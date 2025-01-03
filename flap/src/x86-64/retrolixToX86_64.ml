@@ -576,8 +576,20 @@ module FrameManager(IS : InstructionSelector) : FrameManager =
       + fd.locals_space
 
     let frame_descriptor ~params ~locals =
-      (* Student! Implement me! *)
-      { param_count = 0; locals_space = 0; stack_map = S.IdMap.empty; }
+      let stack, _ =
+        (* on commence par ajouter les variables locales qui sont situées en dessous de RBP (offset négatif) *)
+        List.fold_right (fun loc (stack, offset) ->
+          S.IdMap.add loc (Mint.of_int offset) stack, offset - 8
+        ) locals (S.IdMap.empty, -8)
+      in
+      let stack, _ =
+      (* puis on rajoute les paramètres de fonction qui au dessus de RBP (offset positif) *)
+        List.fold_left (fun (stack, offset) param ->
+          S.IdMap.add param (Mint.of_int offset) stack, offset + 8
+        ) (stack, 16) params
+      in
+      
+      { param_count = 0; locals_space = 0; stack_map = stack; }
 
      let location_of fd id =
   let create_addr offset base =
