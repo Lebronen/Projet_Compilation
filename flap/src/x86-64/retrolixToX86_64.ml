@@ -560,10 +560,8 @@ module InstructionSelector : InstructionSelector =
       (* Verifie si le descriminant est hors limite de cases, si oui on saute à default *)
       let bounds_check =
         let num_cases = Array.length cases in
-        [
-          Instruction (cmpq ~src1:(liti (num_cases - 1)) ~src2:discriminant);
-          Instruction (jccl ~cc:G ~tgt:(Option.value ~default:(fresh_label ()) default));
-        ]
+        [Instruction (cmpq ~src1:(liti (num_cases - 1)) ~src2:discriminant);
+        Instruction (jccl ~cc:G ~tgt:(Option.value ~default:(fresh_label ()) default))]
       in
     
       (* On ajoute les comparaisons de discriminant aux cases dans instr *)
@@ -574,14 +572,13 @@ module InstructionSelector : InstructionSelector =
           [Instruction (jccl ~cc:E ~tgt:case)]
       ) cases;
     
-      (* Instructions par défaut *)
+      (* On verifie que l'instruction par défaut existe *)
       let default_instr =
         match default with
         | Some l -> [Instruction (jmpl ~tgt:l)]
         | None -> []
       in
     
-      (* instrs inversé pour gagné en complexité *)
       bounds_check @ !instrs @ default_instr
 
   end
@@ -659,8 +656,21 @@ module FrameManager(IS : InstructionSelector) : FrameManager =
 
 
     let function_prologue fd =
-      (* Student! Implement me! *)
-      []
+      (* On sauvegarde l'état de rbp pour y revenir après *)
+      let save_rbp = [T.Instruction (T.pushq ~src:rbp)] in
+
+      (* On met rbp à la valeur de rsp pour créer un nouveau cadre de pile *)
+      let local_rbp = IS.mov ~dst:rbp ~src:rsp in
+
+      (* On alloue de l'espace pour les variables locales *)
+      let allocate_locals =
+        match fd.locals_space with
+        | 0 -> []
+        | _ -> let sub_space = T.liti (8 * fd.locals_space) in
+          [T.Instruction (T.subq ~src:sub_space ~dst:rsp)]
+      in
+
+      save_rbp @ local_rbp @ allocate_locals
 
     let function_epilogue fd =
       (* Student! Implement me! *)
