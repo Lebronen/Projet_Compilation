@@ -32,7 +32,9 @@ let scratch = `Reg scratchr
 let rsp = `Reg X86_64_Architecture.RSP
 let rbp = `Reg X86_64_Architecture.RBP
 let rdi = `Reg X86_64_Architecture.RDI
+let rax = `Reg X86_64_Architecture.RAX
 
+let r15 = `Reg X86_64_Architecture.R15
 (** [align n b] returns the smallest multiple of [b] larger than [n]. *)
 let align n b =
   let m = n mod b in
@@ -502,34 +504,82 @@ module InstructionSelector : InstructionSelector =
     open T
 
     let mov ~(dst : dst) ~(src : src) =
-      failwith "Students! This is your job!"
+      match dst, src with
+      | `Reg _, _ | _, `Reg _ ->
+        [Instruction (movq ~src:src ~dst:dst)]
+      | _ ->
+        [Instruction (movq ~src:src ~dst:r15)] @
+        [Instruction (movq ~src:r15 ~dst:dst)]
 
     let bin ins ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (ins ~src:srcr ~dst:dst)]
 
     let add ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (addq ~src:srcr ~dst:dst)]
 
     let sub ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (subq ~src:srcr ~dst:dst)]
 
     let mul ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (imulq ~src:srcr ~dst:dst)]
 
     let div ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:rax
+      @ [Instruction cqto]
+      @ mov ~src:srcr ~dst:r15
+      @ [Instruction (idivq ~src:r15)]
+      @ mov ~dst ~src:rax
 
     let andl ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (andq ~src:srcr ~dst:dst)]
 
     let orl ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      mov ~src:srcl ~dst:dst @
+      [Instruction (orq ~src:srcr ~dst:dst)]
 
     let conditional_jump ~cc ~srcl ~srcr ~ll ~lr =
-      failwith "Students! This is your job!"
 
-    let switch ?default ~discriminant ~cases () =
-      failwith "Students! This is your job!"
+      let cmp_instr =
+        match srcl, srcr with
+        (* On compare  les deux instructions direct si l'une des deux est un registre*)
+        | `Reg _, _ | _, `Reg _ -> [Instruction (cmpq ~src1:srcr ~src2:srcl)]
+        | _ ->
+          (* Sinon on le met dans r15 *)
+            [Instruction (movq ~src:srcl ~dst:r15);
+            Instruction (cmpq ~src1:srcr ~src2:r15)]
+      in
+  
+      cmp_instr @ [Instruction (jccl ~cc ~tgt:ll); Instruction (jmpl ~tgt:lr)]
+
+      let switch ?default ~discriminant ~cases () =
+      (* Verifie si le descriminant est hors limite de cases, si oui on saute à default *)
+      let bounds_check =
+        let num_cases = Array.length cases in
+        [Instruction (cmpq ~src1:(liti (num_cases - 1)) ~src2:discriminant);
+        Instruction (jccl ~cc:G ~tgt:(Option.value ~default:(fresh_label ()) default))]
+      in
+    
+      (* On ajoute les comparaisons de discriminant aux cases dans instr *)
+      let instrs = ref [] in
+      Array.iteri (fun i case ->
+        instrs := !instrs @
+          [Instruction (cmpq ~src1:discriminant ~src2:(liti i))] @
+          [Instruction (jccl ~cc:E ~tgt:case)]
+      ) cases;
+    
+      (* On verifie que l'instruction par défaut existe *)
+      let default_instr =
+        match default with
+        | Some l -> [Instruction (jmpl ~tgt:l)]
+        | None -> []
+      in
+    
+      bounds_check @ !instrs @ default_instr
 
   end
 
@@ -559,22 +609,117 @@ module FrameManager(IS : InstructionSelector) : FrameManager =
       + fd.locals_space
 
     let frame_descriptor ~params ~locals =
-      (* Student! Implement me! *)
-      { param_count = 0; locals_space = 0; stack_map = S.IdMap.empty; }
+      let stack, _ =
+        (* on commence par ajouter les variables locales qui sont situées en dessous de RBP (offset négatif) *)
+        List.fold_right (fun loc (stack, offset) ->
+          S.IdMap.add loc (Mint.of_int offset) stack, offset - 8
+        ) locals (S.IdMap.empty, -8)
+      in
+      let stack, _ =
+      (* puis on rajoute les paramètres de fonction qui au dessus de RBP (offset positif) *)
+        List.fold_left (fun (stack, offset) param ->
+          S.IdMap.add param (Mint.of_int offset) stack, offset + 8
+        ) (stack, 16) params
+      in
+      
+      { param_count = 0; locals_space = 0; stack_map = stack; }
 
-    let location_of fd id =
-      failwith "Students! This is your job!"
+     let location_of fd id =
+  let create_addr offset base =
+    let offset = Some offset in
+    let base = Some base in
+    let idx = None in
+    if offset <> None then
+      if idx <> None then
+        if base <> None then
+          T.addr ~offset:(Option.get offset) ~idx:(Option.get idx) ~base:(Option.get base) ()
+        else
+          T.addr ~offset:(Option.get offset) ~idx:(Option.get idx) ()
+      else if base <> None then
+        T.addr ~offset:(Option.get offset) ~base:(Option.get base) ()
+      else
+        T.addr ~offset:(Option.get offset) ()
+    else if idx <> None then
+      if base <> None then
+        T.addr ~idx:(Option.get idx) ~base:(Option.get base) ()
+      else
+        T.addr ~idx:(Option.get idx) ()
+    else if base <> None then
+      T.addr ~base:(Option.get base) ()
+    else
+      T.addr ()
+  in
+  if S.IdMap.mem id fd.stack_map then
+    create_addr (T.Lit (S.IdMap.find id fd.stack_map)) (X86_64_Architecture.RBP)
+  else
+    create_addr (T.Lab (data_label_of_global id)) (X86_64_Architecture.RIP)
+
 
     let function_prologue fd =
-      (* Student! Implement me! *)
-      []
+      (* On sauvegarde l'état de rbp pour y revenir après *)
+      let save_rbp = [T.Instruction (T.pushq ~src:rbp)] in
+
+      (* On met rbp à la valeur de rsp pour créer un nouveau cadre de pile *)
+      let local_rbp = IS.mov ~dst:rbp ~src:rsp in
+
+      (* On alloue de l'espace pour les variables locales *)
+      let allocate_locals =
+        match fd.locals_space with
+        | 0 -> []
+        | _ -> let sub_space = T.liti (8 * fd.locals_space) in
+          [T.Instruction (T.subq ~src:sub_space ~dst:rsp)]
+      in
+
+      save_rbp @ local_rbp @ allocate_locals
 
     let function_epilogue fd =
-      (* Student! Implement me! *)
-      []
+      (* On restaure rbp *)
+      let reload_rbp = [T.Instruction (T.popq ~dst:rbp)] in
+      
+      (* On désalloue l'espace alloué pour les variables locales *)
+      let deallocate_locals =
+        match fd.locals_space with
+        | 0 -> []
+        | _ -> let addq_space = T.liti (8 * fd.locals_space) in
+          [T.Instruction (T.addq ~src:addq_space ~dst:rsp)]
+      in
+      deallocate_locals @ reload_rbp
 
     let call fd ~kind ~f ~args =
-      failwith "Students! This is your job!"
+      match kind with
+        |`Normal ->
+          let push_args = let plist = 
+            (* on push les arguments sur la pile*)
+            List.map (fun arg -> T.Instruction (T.pushq ~src:arg)) args
+          in List.rev plist
+      in
+      let deallocate_args =
+        (* on clean la pile en désallouant les arguments utilisés  *)
+        if (List.length args > 0) then
+          [T.Instruction (T.addq ~src:(T.liti (8*(List.length args))) ~dst:rsp)]
+        else
+          []
+        in
+        let move_stack_pointer instr = 
+          [T.Instruction (instr ~src:(T.liti 8) ~dst:rsp)]
+          in
+          let (move_down, move_up) =
+            if ((List.length args) mod 2 = 1) then
+              move_stack_pointer T.subq,
+              move_stack_pointer T.addq
+            else
+              [], []
+          in
+          (* on commence par descendre la pointeur de la pile pour allouer de l'espace *)
+          move_down @
+          push_args @ [T.Instruction (T.calldi ~tgt:f)] @ deallocate_args
+          (* puis on remonte le pointeur de pile après l'appel *)
+          @ move_up
+          | `Tail ->
+            
+            function_epilogue fd @
+            [T.Instruction (T.jmpdi ~tgt:f)]
+
 
   end
 
