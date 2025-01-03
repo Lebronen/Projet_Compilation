@@ -543,15 +543,15 @@ module InstructionSelector : InstructionSelector =
       [Instruction (orq ~src:srcr ~dst:dst)]
 
     let conditional_jump ~cc ~srcl ~srcr ~ll ~lr =
+
       let cmp_instr =
         match srcl, srcr with
+        (* On compare  les deux instructions direct si l'une des deux est un registre*)
         | `Reg _, _ | _, `Reg _ -> [Instruction (cmpq ~src1:srcr ~src2:srcl)]
         | _ ->
-            if srcl <> srcr then  
-            (* On regarde si les deux sont différents avant d'appeler l'instruction*)
+          (* Sinon on le met dans r15 *)
             [Instruction (movq ~src:srcl ~dst:r15);
-              Instruction (cmpq ~src1:srcr ~src2:r15)]
-          else []
+            Instruction (cmpq ~src1:srcr ~src2:r15)]
       in
   
       cmp_instr @ [Instruction (jccl ~cc ~tgt:ll); Instruction (jmpl ~tgt:lr)]
