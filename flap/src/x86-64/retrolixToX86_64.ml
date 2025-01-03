@@ -556,7 +556,7 @@ module InstructionSelector : InstructionSelector =
   
       cmp_instr @ [Instruction (jccl ~cc ~tgt:ll); Instruction (jmpl ~tgt:lr)]
 
-    let switch ?default ~discriminant ~cases () =
+      let switch ?default ~discriminant ~cases () =
       (* Verifie si le descriminant est hors limite de cases, si oui on saute à default *)
       let bounds_check =
         let num_cases = Array.length cases in
@@ -568,7 +568,7 @@ module InstructionSelector : InstructionSelector =
       let instrs = ref [] in
       Array.iteri (fun i case ->
         instrs := !instrs @
-          [Instruction (cmpq ~src1:(liti i) ~src2:discriminant)] @
+          [Instruction (cmpq ~src1:discriminant ~src2:(liti i))] @
           [Instruction (jccl ~cc:E ~tgt:case)]
       ) cases;
     
@@ -686,33 +686,39 @@ module FrameManager(IS : InstructionSelector) : FrameManager =
       deallocate_locals @ reload_rbp
 
     let call fd ~kind ~f ~args =
-      let push_args = let plist = 
-        (* on push les arguments sur la pile*)
-        List.map (fun arg -> T.Instruction (T.pushq ~src:arg)) args
-      in List.rev plist
-    in
-    let deallocate_args =
-      (* on clean la pile en désallouant les arguments utilisés  *)
-      if (List.length args > 0) then
-        [T.Instruction (T.addq ~src:(T.liti (8*(List.length args))) ~dst:rsp)]
-      else
-        []
+      match kind with
+        |`Normal ->
+          let push_args = let plist = 
+            (* on push les arguments sur la pile*)
+            List.map (fun arg -> T.Instruction (T.pushq ~src:arg)) args
+          in List.rev plist
       in
-      let move_stack_pointer instr = 
-        [T.Instruction (instr ~src:(T.liti 8) ~dst:rsp)]
+      let deallocate_args =
+        (* on clean la pile en désallouant les arguments utilisés  *)
+        if (List.length args > 0) then
+          [T.Instruction (T.addq ~src:(T.liti (8*(List.length args))) ~dst:rsp)]
+        else
+          []
         in
-        let (move_down, move_up) =
-          if ((List.length args) mod 2 = 1) then
-            move_stack_pointer T.subq,
-            move_stack_pointer T.addq
-          else
-            [], []
-        in
-        (* on commence par descendre la pointeur de la pile pour allouer de l'espace *)
-        move_down @
-        push_args @ [T.Instruction (T.calldi ~tgt:f)] @ deallocate_args
-        (* puis on remonte le pointeur de pile après l'appel *)
-        @ move_up
+        let move_stack_pointer instr = 
+          [T.Instruction (instr ~src:(T.liti 8) ~dst:rsp)]
+          in
+          let (move_down, move_up) =
+            if ((List.length args) mod 2 = 1) then
+              move_stack_pointer T.subq,
+              move_stack_pointer T.addq
+            else
+              [], []
+          in
+          (* on commence par descendre la pointeur de la pile pour allouer de l'espace *)
+          move_down @
+          push_args @ [T.Instruction (T.calldi ~tgt:f)] @ deallocate_args
+          (* puis on remonte le pointeur de pile après l'appel *)
+          @ move_up
+          | `Tail ->
+            
+            function_epilogue fd @
+            [T.Instruction (T.jmpdi ~tgt:f)]
 
 
   end
