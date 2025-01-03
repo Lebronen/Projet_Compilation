@@ -673,8 +673,17 @@ module FrameManager(IS : InstructionSelector) : FrameManager =
       save_rbp @ local_rbp @ allocate_locals
 
     let function_epilogue fd =
-      (* Student! Implement me! *)
-      []
+      (* On restaure rbp *)
+      let reload_rbp = [T.Instruction (T.popq ~dst:rbp)] in
+      
+      (* On désalloue l'espace alloué pour les variables locales *)
+      let deallocate_locals =
+        match fd.locals_space with
+        | 0 -> []
+        | _ -> let addq_space = T.liti (8 * fd.locals_space) in
+          [T.Instruction (T.addq ~src:addq_space ~dst:rsp)]
+      in
+      deallocate_locals @ reload_rbp
 
     let call fd ~kind ~f ~args =
       let push_args = let plist = 
