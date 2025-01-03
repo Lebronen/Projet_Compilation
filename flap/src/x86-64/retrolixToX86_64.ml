@@ -527,19 +527,19 @@ module InstructionSelector : InstructionSelector =
       [Instruction (imulq ~src:srcr ~dst:dst)]
 
     let div ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      failwith "Instruction Div"
 
     let andl ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      failwith "Instruction AndL"
 
     let orl ~dst ~srcl ~srcr =
-      failwith "Students! This is your job!"
+      failwith "Instruction OrL"
 
     let conditional_jump ~cc ~srcl ~srcr ~ll ~lr =
-      failwith "Students! This is your job!"
+      failwith "Instruction CondiJump"
 
     let switch ?default ~discriminant ~cases () =
-      failwith "Students! This is your job!"
+      failwith "Instruction Switch"
 
   end
 
@@ -573,7 +573,7 @@ module FrameManager(IS : InstructionSelector) : FrameManager =
       { param_count = 0; locals_space = 0; stack_map = S.IdMap.empty; }
 
     let location_of fd id =
-      failwith "Students! This is your job!"
+      failwith "FrameManager LocationOf"
 
     let function_prologue fd =
       (* Student! Implement me! *)
@@ -584,7 +584,7 @@ module FrameManager(IS : InstructionSelector) : FrameManager =
       []
 
     let call fd ~kind ~f ~args =
-      failwith "Students! This is your job!"
+      failwith "FrameManager call"
 
   end
 
